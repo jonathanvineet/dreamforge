@@ -1,0 +1,11 @@
+<!doctype html>
+<html data-forge-poster>
+<head><meta charset="utf-8"><title>forge poster</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:1920px;height:1200px}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import { renderPoster } from './maker.js';
+renderPoster(document.getElementById('c'), { x: 902, y: 110, w: 698, h: 900 }, { strikeY: 650 }, { impact: location.search.includes('impact') });
+document.documentElement.dataset.ready = '1';
+</script>
+</body></html>

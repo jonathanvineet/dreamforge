@@ -25,3 +25,19 @@ next-env.d.ts
 *.njsproj
 *.sln
 *.sw?
+
+# taste-skill working files
+.taste-skill/
+shots/
+
+# Next.js and TypeScript build output
+out
+build
+.vercel
+*.tsbuildinfo
+
+# Test coverage
+coverage
+
+# Local Claude Code settings
+.claude/settings.local.json

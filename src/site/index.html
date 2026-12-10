@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en" data-type="service" data-radius="soft" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DreamForge: software and hardware engineering studio in Chennai</title>
+<meta name="description" content="One team in Chennai for custom software, AI automation, electronics, robotics, CAD and 3D printed parts, from the first sketch to a tested handover.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DreamForge: software and hardware engineering studio in Chennai">
+<meta property="og:description" content="Custom software, electronics, robotics, CAD and fabricated parts from one team, handed over tested.">
+<meta property="og:image" content="assets/forge/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/forge/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0e0c0b">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> : add once the domain is confirmed -->
+<meta name="site-kind" content="tech">
+<meta name="page-type" content="service">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..600&family=Martian+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- the client's own colours (forge black, ember orange): start.mjs brand --page tech; Archivo + Martian Mono -->
+<style>
+:root {
+  --p-bg: #0e0c0b; --p-surface: #181513; --p-ink: #f2ede6; --p-muted: #a39a90;
+  --p-accent: #ff6a1a; --p-accent-ink: #0e0c0b; --p-action: #ff6a1a; --p-action-ink: #0e0c0b;
+  --p-inv-bg: #f2ede6; --p-inv-surface: #e0dbd4; --p-inv-ink: #0e0c0b; --p-inv-muted: #5a5754;
+  --p-inv-accent: #0e0c0b; --p-inv-accent-ink: #f2ede6; --p-inv-action: #0e0c0b; --p-inv-action-ink: #f2ede6;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-text: "Archivo", system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.035em;
+  --display-stretch: 110%;
+  --ly-scale: 0.9;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/code/fragment.css">
+<link rel="stylesheet" href="assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="preload" as="image" href="assets/forge/maker-poster.jpg" imagesrcset="assets/forge/maker-poster-960.jpg 960w, assets/forge/maker-poster.jpg 1920w" imagesizes="100vw" fetchpriority="high">
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<!-- page CSS: the forge layer (the dot maker's stage, its canvas and pause), the card group height and the quote
+     window drawn inside one visual -->
+<style>
+  .hero--photo { background: var(--p-bg); }
+  /* the maker's stage: a box inside the hero's wrap that maker.js reads; the drawing itself is the hero's one layer */
+  .forge-stage { position: absolute; z-index: 1; pointer-events: none; }
+  .forge-stage .loop-pause { pointer-events: auto; }
+  @media (min-width: 1024px) { .forge-stage { top: -24px; bottom: 0; left: 47%; right: 0; } }
+  @media (max-width: 1023px) { .forge-stage { top: calc(-1 * (var(--photo) + var(--hgap, 48px))); height: var(--photo); left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); } }
+  /* the hero's one layer: the canvas, its ground the poster (a still of the same scene) until WebGL draws over it,
+     and for good under reduced motion or with no script */
+  .forge-maker { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none;
+    background: #0e0c0b image-set(url("assets/forge/maker-poster-960.jpg") 1x, url("assets/forge/maker-poster.jpg") 2x) 50% 50% / cover no-repeat; }
+  @media (min-width: 961px) { .forge-maker { background-image: url("assets/forge/maker-poster.jpg"); } }
+  @media (max-width: 1023px) { .forge-maker { background-size: auto var(--photo); background-position: 76% var(--nav); } }
+  .close__media > picture, .close__media > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: var(--pos, 50% 50%); }
+  .forge-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; mix-blend-mode: screen; }
+  @media (prefers-reduced-motion: reduce) { .forge-canvas { display: none; } }
+
+  #services .panel { --p-h: 300px; }
+  #services .grid { align-items: start; }
+  #idea { overflow: clip; }
+  .handover-frame { background: var(--ground-bg); border: 0; }
+  @media (max-width: 639px) { .handover-frame { --ratio: 96%; } }
+  .idea-photo { margin-top: var(--s-7); height: clamp(220px, calc(100svh - 600px), 440px); }
+  .idea-photo > .frame__img { object-position: 50% 45%; }
+  #process .mo-pc__visual--lit > .ui { width: min(100%, 500px); }
+  .forge-stage .loop-pause { top: 0; right: 0; bottom: auto; }
+  /* the bar's button drops its glyph on a phone, so the name, the button and the menu fit the 342px line */
+  @media (max-width: 639px) { html[data-buttons="arrow"] .nav__actions .btn--primary::after { display: none; } }
+  @media (max-width: 1023px) { .forge-stage .loop-pause { top: 12px; right: var(--gut); } }
+  /* services and work keep three across down to 1024, so each group stays on its screen */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    :is(#services, #work) .grid > .card.span-4:has(> .panel) { grid-column: auto / span 4; }
+    :is(#services, #work) .panel { --p-h: 220px; }
+  }
+  /* the tablet: two up and one across per group */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #services .grid > .card.span-4 { grid-column: auto / span 6; }
+    #services .grid > .card.span-4:nth-child(3 of .card) { grid-column: 1 / -1; }
+    #services .panel { --p-h: 220px; }
+  }
+  /* the phone: each service as its name and its picture, the six on two screens */
+  @media (max-width: 639px) {
+    #services, #process, #work { --hm: 2; }
+    #services .card > p { display: none; }
+    .hero--photo[data-forge] { --photo: 38svh; }
+    main > section#process[data-moment]:not(.is-live) { min-height: 200vh; min-height: 200lvh; }
+    main > section#services.g2 .card--open > .panel { --p-h: 150px; }
+  }
+  #work .panel { --p-h: 300px; }
+  @media (min-width: 640px) and (max-width: 1023px) { #work .panel { --p-h: 220px; } }
+
+  /* the quote tool's window, drawn inside the first work card's panel */
+  .quote-ui { width: min(100%, 360px); border-radius: var(--r-md); background: #141210; color: #f2ede6; border: 1px solid rgb(242 237 230 / .12); font: 400 14px/1.4 var(--font-text); overflow: hidden; }
+  .quote-ui__head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid rgb(242 237 230 / .1); }
+  .quote-ui__file { font-family: var(--font-mono); font-size: 13px; }
+  .quote-ui__size { margin-left: auto; color: #a39a90; font-size: 13px; }
+  .quote-ui__rows { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; padding: 14px 16px; }
+  .quote-ui__rows dt { color: #a39a90; }
+  .quote-ui__rows dd { margin: 0; text-align: right; font-family: var(--font-mono); font-size: 13px; }
+  .quote-ui__total { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px 14px; border-top: 1px solid rgb(242 237 230 / .1); }
+  .quote-ui__total b { font-size: 22px; font-weight: 500; color: #ff6a1a; }
+  .quote-ui__total span { color: #a39a90; font-size: 13px; }
+</style>
+</head>
+<body>
+<!-- type: service (site-kind tech)
+     deal: hero photo (dealt film, then product; the client's own brief asks for the maker drawn in dots, so the hero is
+     the full-bleed 3D layer with the words on its calm left side), palette: the client's forge colours via start.mjs
+     brand (dealt sky-sand had a magenta accent on pale blue; the brief asks for very dark), type archivo (third
+     pairing: the brief asks for bold), nav nav-centre, close close-photo, footer footer-columns, rhythm dark-band
+     (one inverse section: #work), buttons arrow, mark arc
+     moments: letters-assemble (#idea), pinned-chapters (#process)
+     effect: the dot maker, its sparks and the scroll embers on one WebGL2 canvas (assets/forge/maker.js) -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>DreamForge</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#services">Services <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-4">
+              <p class="t-label">Software</p>
+              <a href="#software">Business software<span>ERP, CRM, billing and quoting</span></a>
+              <a href="#ai">AI and automation<span>Assistants and n8n workflows</span></a>
+            </div>
+            <div class="menu-col span-4">
+              <p class="t-label">Hardware</p>
+              <a href="#electronics">Electronics and IoT<span>Boards, firmware and dashboards</span></a>
+              <a href="#robotics">Robotics and drones<span>ROS 2 simulation, then flight</span></a>
+            </div>
+            <div class="menu-col span-4">
+              <p class="t-label">Making</p>
+              <a href="#cad">CAD and design<span>Parts drawn to be made</span></a>
+              <a href="#fabrication">Fabrication<span>3D printing and laser cutting</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#process">Process</a></div>
+      <div class="nav__item"><a class="nav__link" href="#work">Work</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="https://wa.me/918122714827?text=Hi%20DreamForge%2C%20I%27d%20like%20to%20start%20a%20project.">Start a project</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO: the maker at the anvil in dots. One layer: the canvas, its CSS ground a still of the same scene
+       (maker-poster.jpg); maker.js draws the live maker over it with WebGL2. The rising embers are the fixed
+       canvas after the footer. -->
+  <section class="hero hero--photo" data-enter data-calm="left" data-box="none" data-tone="dark" data-forge aria-labelledby="hero-h">
+    <canvas class="forge-maker" data-forge-maker aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="forge-stage">
+        <button class="loop-pause" type="button" data-forge-pause aria-pressed="false" aria-label="Pause the forge animation" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.4v10H4.5zM9.1 3h2.4v10H9.1z"/></svg>
+        </button>
+      </div>
+      <div class="hero-text">
+      <div class="hero__text">
+        <h1 id="hero-h">Software and hardware, built in Chennai</h1>
+        <p class="hero__lead">One team writes the software, designs the boards, models the parts and prints them, then tests the whole build and hands it over with every file.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="https://wa.me/918122714827?text=Hi%20DreamForge%2C%20I%27d%20like%20to%20start%20a%20project.">Start a project<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#work">See our work</a>
+        </div>
+      </div>
+      <dl class="hero__facts">
+        <div><dt>Disciplines</dt><dd>Six, one team</dd></div>
+        <div><dt>Based in</dt><dd>Chennai, Tamil Nadu</dd></div>
+        <div><dt>Print files we quote</dt><dd>STL, 3MF, OBJ, STEP</dd></div>
+        <div><dt>At handover</dt><dd>Code, CAD, test notes</dd></div>
+      </dl>
+    </div></div>
+  </section>
+
+  <!-- SERVICES: six cards in two rows, two screens (.g2) -->
+  <section class="section g2" id="services" aria-labelledby="services-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="services-h">Six disciplines, one team. <span class="muted">Most projects use two or three, from software to 3D printing.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-4 m-nolift" id="software">
+            <h3>Business software</h3>
+            <p>ERP, CRM, billing and quoting tools, written around how your team already works.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:420px;--ax:max(20px, 50% - 210px);--ay:36px;--ay-sm:16px">
+                <div class="ui ui-panel ui-code" data-ui="code">
+                  <div class="ui-code__tabs">
+                    <span class="ui-code__tab is-on"><i class="ui-code__lang">TS</i>quote.ts</span>
+                    <span class="ui-code__tab"><i class="ui-code__lang">TS</i>orders.ts</span>
+                    <span class="ui-spacer"></span>
+                    <span class="ui-chip ui-chip--plain ui-code__chip" data-code-chip>1 fix</span>
+                  </div>
+                  <pre class="ui-code__pre"><code><span class="ui-code__ln" data-n="21"><span class="k">async function</span> <span class="f">quote</span>(f) {</span>
+<span class="ui-code__ln" data-n="22">  <span class="k">const</span> job = <span class="k">await</span> <span class="f">slice</span>(f);</span>
+<span class="ui-code__ln" data-n="23" data-note="Sends odd models to a person.">  <span class="k">if</span> (!job.ok) <span class="f">hold</span>(f);</span>
+<span class="ui-code__ln is-mark" data-n="24">  <span class="k">const</span> cost = <span class="f">price</span>(job);</span>
+<span class="ui-code__ln" data-n="25">  <span class="c">// rupees, with shipping</span></span>
+<span class="ui-code__ln" data-n="26" data-note="Keeps the quote with the order.">  <span class="k">await</span> <span class="f">save</span>(f.id, cost);</span>
+<span class="ui-code__ln" data-n="27">  <span class="k">return</span> cost;</span>
+<span class="ui-code__ln" data-n="28">}</span></code></pre>
+                  <div class="ui-code__hint" data-code-hint><span class="ui-dot"></span><span data-code-text>Added: hold failed slices.</span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-4 m-nolift" id="ai">
+            <h3>AI assistants and automation</h3>
+            <p>Assistants that answer from your own documents, and n8n workflows between your tools.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(20px, 50% - 190px);--ay:36px;--ay-sm:16px">
+                <div class="ui ui-panel ui-chat" data-ui="chat">
+                  <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Orders assistant</div><span class="ui-chat__online">Online</span><span class="ui-spacer"></span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-chat__day">Today, 10:12</div>
+                    <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Which quotes still need a person to check them?</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a>
+                      <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="ui-chat__answer">Two: a STEP file that failed to slice and a <b>bulk order of 40</b> waiting for a price.</span>
+                        <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>Quote log</span></span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="ui-chat__input"><span class="ui-chat__ph">Write a message</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-4 m-nolift" id="electronics">
+            <h3>Electronics and firmware</h3>
+            <p>ESP32 and Arduino builds, sensors, and dashboards that report from where the device sits.</p>
+            <div class="panel"><img class="frame__img" src="assets/img/photo-f4071999-960.jpg" srcset="assets/img/photo-f4071999-500.jpg 500w, assets/img/photo-f4071999-960.jpg 960w" sizes="(max-width: 1023px) 100vw, 410px" width="960" height="640" alt="Tweezers placing a tiny surface-mount part on a green circuit board" loading="lazy" decoding="async" data-source="stand-in" data-subject="soldering a circuit board"></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4 m-nolift" id="robotics">
+          <h3>Robots and drones</h3>
+          <p>We simulate in ROS 2 and Gazebo first, then build the frame, wire the motors and fly it.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/photo-f69306462.jpg" srcset="assets/img/photo-f69306462-500.jpg 500w, assets/img/photo-f69306462-960.jpg 960w, assets/img/photo-f69306462.jpg 1280w" sizes="(max-width: 1023px) 100vw, 410px" width="1280" height="853" alt="A white camera quadcopter holding still in the air over the sea" loading="lazy" decoding="async" data-source="stand-in" data-subject="a quadcopter in flight"></div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift" id="cad">
+          <h3>CAD and enclosures</h3>
+          <p>Mechanical CAD, enclosures and drawings, made to be printed, cut or machined.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/photo-f64980186.jpg" srcset="assets/img/photo-f64980186-500.jpg 500w, assets/img/photo-f64980186-960.jpg 960w, assets/img/photo-f64980186.jpg 1280w" sizes="(max-width: 1023px) 100vw, 410px" width="1280" height="719" alt="A steel bar turning in a lathe chuck while a drill bores its centre" loading="lazy" decoding="async" data-source="stand-in" data-subject="a part being machined on a lathe"></div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift" id="fabrication">
+          <h3>3D printing and laser cutting</h3>
+          <p>FDM printing and laser cutting, from a single gift to a bulk order.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/photo-f22574684.jpg" srcset="assets/img/photo-f22574684-500.jpg 500w, assets/img/photo-f22574684-960.jpg 960w, assets/img/photo-f22574684.jpg 1280w" sizes="(max-width: 1023px) 100vw, 410px" width="1280" height="962" alt="A laser head burning snowflake shapes into a sheet of plywood" loading="lazy" decoding="async" data-source="stand-in" data-subject="laser cutting plywood"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE BRAND LINE: letters-assemble, one screen, no picture (a statement moment's own section) -->
+  <section class="section" id="idea" data-moment="letters-assemble" data-moment-opts='{"spread": 1}' aria-labelledby="idea-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="idea-h">Bring the idea.</h2>
+      <p class="mo-la__sub">We design it, build it, test it and hand it over working, with the code, the CAD files and the test notes.</p>
+      <div class="frame frame--photo idea-photo"><img class="frame__img" src="assets/img/photo-f18911269.jpg" srcset="assets/img/photo-f18911269-500.jpg 500w, assets/img/photo-f18911269-960.jpg 960w, assets/img/photo-f18911269.jpg 1280w" sizes="(max-width: 1279px) 100vw, 1280px" width="1280" height="848" alt="Sparks fly from an angle grinder cutting a steel pipe" loading="lazy" decoding="async" data-source="stand-in" data-subject="metal grinding in a workshop"></div>
+    </div>
+  </section>
+
+  <!-- PROCESS: pinned-chapters, two screens live; four steps, one picture each -->
+  <section class="section" id="process" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="process-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="process-h">Our process, brief to handover</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>1. Scope and acceptance tests</h3>
+            <p>We agree the requirements, the acceptance tests and the price before any work starts.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit">
+              <div class="ui ui-doc" data-ui="doc" role="img" aria-label="A scope document with its acceptance tests">
+                <article class="ui-doc__page">
+                  <div class="ui-doc__label">Scope, version 2</div>
+                  <div class="ui-doc__title">3. Acceptance tests</div>
+                  <div class="ui-doc__text">The sensor logs temperature every <mark class="ui-doc__mark is-on">60 seconds</mark> and keeps working through a power cut.</div>
+                  <div class="ui-doc__text">An alert reaches the owner's phone within one minute of a reading over the limit.</div>
+                  <div class="ui-doc__text">The enclosure fits the mounting holes on the existing panel.</div>
+                </article>
+                <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+                  <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Agreed</span></div>
+                  <div class="ui-doc__msg" data-doc-msg>Signed off by both sides before the build.</div>
+                  <div class="ui-doc__where" data-doc-where>Scope review</div>
+                </aside>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>2. CAD models and schematics</h3>
+            <p>Architecture for software, CAD for parts, schematics for boards. You sign off each one.</p>
+            <figure class="mo-pc__visual"><img src="assets/img/own-cat.jpg" width="1400" height="2235" alt="A white low-poly cat figure printed in PLA, standing on a cutting mat" loading="lazy" data-source="client" data-subject="a printed low-poly design model"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>3. Firmware, boards and parts</h3>
+            <p>We build in short rounds and show you working pieces as they come off the bench.</p>
+            <figure class="mo-pc__visual"><img src="assets/img/photo-f57698780.jpg" width="1280" height="853" alt="A laser cutting head over a honeycomb bed, an orange glow under the beam" loading="lazy" data-source="stand-in" data-subject="a laser cutting head at work"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>4. Test runs and handover</h3>
+            <p>Each acceptance test from the scope is run and recorded before anything is called done.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit">
+              <div class="ui ui-panel ui-checks" data-ui="checklist" role="img" aria-label="An acceptance test list with every test passed">
+                <div class="ui-checks__head">
+                  <div class="ui-title">Acceptance tests</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-checks-count>4 of 4</div>
+                </div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:1"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Logs a reading every 60 s</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Restarts after a power cut</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Alert reaches the phone in 1 min</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Enclosure fits the panel holes</span></li>
+                </ul>
+              </div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <!-- HANDOVER: rows left, the test run right -->
+  <section class="section g2m" id="handover" aria-labelledby="handover-h">
+    <div class="wrap grid grid--top">
+      <div class="group span-6">
+      <div class="section-head">
+        <h2 id="handover-h">Handover: the code, CAD files and tests</h2>
+      </div>
+        <ul class="rows">
+          <li><span class="rows__name">Source code</span><p>In your own repository, with notes on how to run and deploy it.</p></li>
+          <li><span class="rows__name">CAD files</span><p>STEP and STL, plus drawings for anything machined.</p></li>
+          <li><span class="rows__name">Wiring and firmware</span><p>Schematics, pin maps and the firmware build.</p></li>
+          <li><span class="rows__name">Test results</span><p>Every acceptance test from the scope, run and recorded.</p></li>
+          <li><span class="rows__name">Support</span><p>A maintenance plan after delivery, if you want one.</p></li>
+        </ul>
+      </div>
+        <div class="frame frame--split span-6 start-7 handover-frame" data-visual>
+          <div class="stage"><div class="at-rise fit" style="--fit-max:520px;--ax:max(24px, 50% - 260px);--ay:48px;--ay-sm:16px" data-ui-loop>
+            <div class="ui ui-panel ui-term" data-ui="terminal-run">
+              <div class="ui-term__head">
+                <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="ui-term__title">sensor-hub</span>
+                <span class="ui-meta">zsh</span>
+                <span class="ui-spacer"></span>
+                <span class="ui-chip ui-chip--plain ui-term__branch"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="3.5" r="1.5"/><circle cx="5" cy="12.5" r="1.5"/><circle cx="11" cy="5.5" r="1.5"/><path d="M5 5v6M11 7c0 2.6-6 1.8-6 4"/></svg>main</span>
+              </div>
+              <div class="ui-term__screen" data-term-screen>
+                <div class="ui-term__track" data-term-track>
+                  <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/hub</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>pio test -e esp32</span></div>
+                  <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 of 4 suites</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">test_sensor_read</span><span class="ui-term__n">12 tests</span><span class="ui-term__t">1.8s</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">test_power_loss</span><span class="ui-term__n">6 tests</span><span class="ui-term__t">4.2s</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">test_alert_queue</span><span class="ui-term__n">9 tests</span><span class="ui-term__t">2.6s</span></div>
+                  <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">test_wifi_reconnect</span><span class="ui-term__n">7 tests</span><span class="ui-term__t">3.1s</span></div>
+                  <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
+                  <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Suites</span><span class="ui-term__val">4 passed</span><span class="ui-term__dim">(4)</span></div>
+                  <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Tests</span><span class="ui-term__val">34 passed</span><span class="ui-term__dim">(34)</span></div>
+                  <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Done</b><span class="ui-term__dim">in 11.7s</span></div>
+                  <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/hub</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+    </div>
+  </section>
+
+  <!-- QUESTIONS: every answer open, one screen, no picture -->
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="questions-h">Questions before a project</h2>
+      </div>
+      <div class="grid grid--top">
+        <div class="faq span-6">
+          <div class="faq__item"><h3>Can you build the software and the hardware?</h3><p>Yes. One project can combine CAD, electronics, firmware, printed parts and the app that runs them, under one plan.</p></div>
+          <div class="faq__item"><h3>Do you only make prototypes?</h3><p>No. We deliver feasibility studies, prototypes or tested, documented builds, and the proposal says which one you are getting.</p></div>
+          <div class="faq__item"><h3>Who owns the code and the design files?</h3><p>That is written into the agreement before work begins, along with any third-party licences.</p></div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>How much does a project cost?</h3><p>It depends on scope, materials and deadline. We send a written quote after the first conversation.</p></div>
+          <div class="faq__item"><h3>Can I order a single print?</h3><p>Yes. Send the model for an estimate, or ask us to design the part first.</p></div>
+          <div class="faq__item"><h3>Do you work outside Chennai?</h3><p>Software and design work, yes. Hardware and installations depend on where you are.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORK: the dealt dark-band (the inverse ground on this dark page), three cards -->
+  <section class="section ground-inverse" id="work" aria-labelledby="work-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="work-h">Recent work. <span class="muted">Software, 3D printing and the parts between.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4 m-nolift">
+          <p class="t-label muted">Our own tool, in use</p>
+          <h3>Print quote tool</h3>
+          <p>Upload an STL, 3MF, OBJ or STEP file up to 50 MB; OrcaSlicer returns grams, hours and a price in rupees.</p>
+          <div class="panel">
+            <div class="stage"><div class="at-rise fit" style="--fit-max:360px;--ax:max(16px, 50% - 180px);--ay:32px;--ay-sm:16px">
+              <div class="quote-ui" role="img" aria-label="The quote tool showing grams, print time and a price for an uploaded bracket">
+                <div class="quote-ui__head"><span class="quote-ui__file">wall-bracket.stl</span><span class="quote-ui__size">3.4 MB</span></div>
+                <dl class="quote-ui__rows">
+                  <dt>Material</dt><dd>PLA</dd>
+                  <dt>Layer, infill</dt><dd>0.2 mm, 20%</dd>
+                  <dt>Filament</dt><dd>42 g</dd>
+                  <dt>Print time</dt><dd>3 h 10 min</dd>
+                </dl>
+                <div class="quote-ui__total"><span>Unit price</span><b>₹ 486</b></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift">
+          <p class="t-label muted">Made to order</p>
+          <h3>Hex key holder</h3>
+          <p>A wall rack of hexagon tiles with hooks, printed in matte black PLA.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/own-keysholder.jpg" width="1400" height="1050" alt="Two keys hanging from a black wall rack made of printed hexagon tiles" loading="lazy" data-source="client" data-subject="a printed hexagon key rack"></div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift">
+          <p class="t-label muted">From the shop</p>
+          <h3>Low-poly animal prints</h3>
+          <p>Dog, cat and lion figures, printed whole in black or white PLA.</p>
+          <div class="panel"><img class="frame__img" src="assets/img/own-dog.jpg" width="1400" height="2232" alt="A black low-poly dog figure standing on a workbench" loading="lazy" style="object-position: 50% 40%" data-source="client" data-subject="a printed low-poly dog figure"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--photo">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Start a project</h2><p class="t-lead">Send a few lines on WhatsApp about what you want to build. We reply with questions, then a written scope and quote.</p></div>
+        <a class="btn btn--primary" href="https://wa.me/918122714827?text=Hi%20DreamForge%2C%20I%27d%20like%20to%20start%20a%20project.">Start a project<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <div class="close__media"><picture><source media="(max-width: 639px)" srcset="assets/img/own-lion-700.jpg 700w, assets/img/own-lion.jpg 881w" sizes="100vw"><img src="assets/img/own-lion-band.jpg" srcset="assets/img/own-lion-band-768.jpg 768w, assets/img/own-lion-band.jpg 1536w" sizes="(max-width: 1279px) 100vw, 1280px" width="1536" height="640" alt="A black low-poly lion figure on a cutting mat beside a desk lamp" loading="lazy" style="--pos: 50% 40%" data-source="client" data-subject="a printed low-poly lion figure"></picture></div>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>DreamForge</a>
+          <p class="footer__lede">Software, electronics, robotics and fabrication from one team in Chennai.</p>
+        </div>
+        <div class="span-2 start-7 footer__col"><h3>Software</h3><ul><li><a href="#software">Business software</a></li><li><a href="#ai">AI and automation</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Hardware</h3><ul><li><a href="#electronics">Electronics</a></li><li><a href="#robotics">Robotics</a></li><li><a href="#cad">CAD</a></li><li><a href="#fabrication">Fabrication</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Studio</h3><ul><li><a href="#process">Process</a></li><li><a href="#handover">Handover</a></li><li><a href="#questions">Questions</a></li><li><a href="/projects">Print gallery</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 DreamForge</span>
+        <div class="socials"></div>
+        <a class="credits" href="credits.html">Photographs via Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<canvas class="forge-canvas" data-forge-canvas aria-hidden="true"></canvas>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/forge/maker.js"></script>
+</body>
+</html>

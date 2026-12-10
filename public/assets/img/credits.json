@@ -1,0 +1,94 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f18911269.jpg",
+   "files": [
+    "photo-f18911269-500.jpg",
+    "photo-f18911269-960.jpg",
+    "photo-f18911269.jpg"
+   ],
+   "id": "f18911269",
+   "alt": "Grinding Sparks - Kolkata 2011-11-26 7427",
+   "by": "Biswarup Ganguly",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Grinding_Sparks_-_Kolkata_2011-11-26_7427.JPG",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f4071999-960.jpg",
+   "files": [
+    "photo-f4071999-500.jpg",
+    "photo-f4071999-960.jpg"
+   ],
+   "id": "f4071999",
+   "alt": "Soldering a 0805",
+   "by": "Aisart",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Soldering_a_0805.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f22574684.jpg",
+   "files": [
+    "photo-f22574684-500.jpg",
+    "photo-f22574684-960.jpg",
+    "photo-f22574684.jpg"
+   ],
+   "id": "f22574684",
+   "alt": "Laser cutting snowflakes",
+   "by": "Andy Dingley",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Laser_cutting_snowflakes.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f69306462.jpg",
+   "files": [
+    "photo-f69306462-500.jpg",
+    "photo-f69306462-960.jpg",
+    "photo-f69306462.jpg"
+   ],
+   "id": "f69306462",
+   "alt": "Quadcopter camera drone in flight",
+   "by": "Josh Sorenson",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Quadcopter_camera_drone_in_flight.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f64980186.jpg",
+   "files": [
+    "photo-f64980186-500.jpg",
+    "photo-f64980186-960.jpg",
+    "photo-f64980186.jpg"
+   ],
+   "id": "f64980186",
+   "alt": "Lathe Center Drilling",
+   "by": "David English",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Lathe_Center_Drilling.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f57698780.jpg",
+   "files": [
+    "photo-f57698780-500.jpg",
+    "photo-f57698780-960.jpg",
+    "photo-f57698780.jpg"
+   ],
+   "id": "f57698780",
+   "alt": "Laser CNC Cutting Head",
+   "by": "Adaeuper",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Laser_CNC_Cutting_Head.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}
