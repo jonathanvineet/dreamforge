@@ -1,11 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['localhost:3000', '127.0.0.1:3000', '192.168.21.141', '192.168.21.179'],
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
+  async redirects() {
+    return [
+      { source: '/projects', destination: '/shop', permanent: true },
+      { source: '/showcase', destination: '/shop', permanent: true },
+      { source: '/get-a-quote', destination: '/quote', permanent: true },
+    ];
   },
 };
 

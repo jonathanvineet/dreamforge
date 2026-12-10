@@ -1,5 +1,7 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { supabase } from "./supabase";
+import { getSupabase } from "./supabase";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -38,6 +40,8 @@ export function useProducts(category?: ProductCategory) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let supabase;
+    try { supabase = getSupabase(); } catch (e) { setError((e as Error).message); setLoading(false); return; }
     let query = supabase
       .from("dreamforge_products")
       .select("*")
@@ -95,6 +99,8 @@ export function useFeaturedProducts() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let supabase;
+    try { supabase = getSupabase(); } catch (e) { setError((e as Error).message); setLoading(false); return; }
     const fetchFeatured = async () => {
       const { data, error: err } = await supabase
         .from("dreamforge_products")

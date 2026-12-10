@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any -- three.js is loaded at runtime from a CDN, so its objects are untyped here */
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { RotateCw, Layers, Maximize2, Box, CheckCircle2, Loader2 } from "lucide-react";
@@ -287,7 +288,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
         scene.add(keyLight);
 
         // Signature DreamForge Cyan Rim Light (bottom back left)
-        const rimLight = new THREE.DirectionalLight(0x00e5ff, 0.55);
+        const rimLight = new THREE.DirectionalLight(0xff6a1a, 0.55);
         rimLight.position.set(-4, -1, -3);
         scene.add(rimLight);
 
@@ -297,7 +298,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
         scene.add(backLight);
 
         // 6. Build Plate Grid
-        const grid = new THREE.GridHelper(3.2, 16, 0x00e5ff, 0x27272a);
+        const grid = new THREE.GridHelper(3.2, 16, 0x5a3a26, 0x2a2420);
         grid.position.y = -0.65;
         scene.add(grid);
         gridRef.current = grid;
@@ -440,19 +441,21 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
       if (containerRef.current && rendererRef.current?.domElement) {
         try {
           containerRef.current.removeChild(rendererRef.current.domElement);
-        } catch {}
+        } catch {
+          // already detached by React
+        }
       }
     };
   }, [file]);
 
   return (
     <div
-      className={`relative w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-zinc-950/60 backdrop-blur-md transition-all duration-300 ${className}`}
+      className={`relative w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#131315] transition-all duration-300 ${className}`}
     >
       {/* 3D Viewport Header Bar */}
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-black/30">
         <div className="flex items-center gap-2 text-xs">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ff5b1f]" />
           <span className="font-mono text-zinc-300 font-medium text-[11px] tracking-wide">
             {file ? file.name : "3D CAD Model"}
           </span>
@@ -466,7 +469,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
               onClick={() => setIsTurntable(!isTurntable)}
               className={`p-1.5 rounded-md transition-colors ${
                 isTurntable
-                  ? "bg-cyan-500/20 text-cyan-300"
+                  ? "bg-[#ff5b1f]/20 text-[#ff9a6b]"
                   : "text-zinc-400 hover:text-white"
               }`}
               title="Toggle Auto-Rotation"
@@ -479,7 +482,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
               onClick={() => setIsWireframe(!isWireframe)}
               className={`p-1.5 rounded-md transition-colors ${
                 isWireframe
-                  ? "bg-cyan-500/20 text-cyan-300"
+                  ? "bg-[#ff5b1f]/20 text-[#ff9a6b]"
                   : "text-zinc-400 hover:text-white"
               }`}
               title="Toggle Wireframe"
@@ -509,25 +512,25 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
         ) : (
           // Non-STL CAD format fallback card (3MF, OBJ, STEP)
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-cyan-400 mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#ff5b1f] mb-3">
               <Box className="w-7 h-7" />
             </div>
             <h4 className="text-sm font-semibold text-white tracking-wide mb-1 font-mono">
               {file?.name}
             </h4>
             <p className="text-xs text-zinc-400 max-w-xs leading-relaxed mb-3">
-              Parametric CAD format verified. Ready for slicing & fabrication.
+              No live preview for this format. We open it in CAD and price it by hand.
             </p>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-950/30 border border-emerald-500/20 px-3 py-1 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#ff9a6b] bg-[#ff5b1f]/10 border border-[#ff5b1f]/30 px-3 py-1 rounded-full">
               <CheckCircle2 className="w-3 h-3" />
-              <span>Telemetry Validated</span>
+              <span>Manual review</span>
             </div>
           </div>
         )}
 
         {/* Loading Spinner */}
         {isLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm text-cyan-400 gap-2">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm text-[#ff5b1f] gap-2">
             <Loader2 className="w-6 h-6 animate-spin" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-300">
               Generating 3D Mesh...
@@ -566,7 +569,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
 
             <div>
               <span className="text-zinc-500 text-[10px] block uppercase">Volume</span>
-              <span className="text-cyan-300 font-medium">
+              <span className="text-[#ff9a6b] font-medium">
                 {metrics.volumeCm3}{" "}
                 <span className="text-zinc-500 text-[10px]">cm³</span>
               </span>

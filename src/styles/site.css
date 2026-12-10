@@ -1,0 +1,177 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* DreamForge: forge black, ember orange, Archivo (wide for display) and Martian Mono for labels and figures.
+   The same values as the landing (src/site/index.html), so the whole site reads as one brand. */
+:root {
+  /* monochrome workshop: graphite, steel and white, with one spark of hot metal for sparks and the main action */
+  --ground: #0b0b0c;
+  --surface: #131315;
+  --raised: #1a1a1d;
+  --steel: #2a2a2e;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.16);
+  --ink: #f3f3f1;
+  --muted: #9c9ca3;
+  --faint: #66666d;
+  --ember: #ff5b1f;           /* the spark */
+  --ember-soft: rgb(255 91 31 / 0.14);
+  --ember-ink: #0b0b0c;
+
+  --glass: rgb(28 28 31 / 0.55);
+  --glass-strong: rgb(20 20 22 / 0.85);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-hi: rgb(255 255 255 / 0.16);
+
+  --gut: clamp(20px, 4vw, 48px);
+  --rhythm: clamp(88px, 11vw, 160px);
+  color-scheme: dark;
+}
+
+@layer base {
+  html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-padding-top: 112px; }
+  body { font-family: var(--font-sans), system-ui, sans-serif; font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  ::selection { background: var(--ember); color: var(--ember-ink); }
+  :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 6px; }
+  img { max-width: 100%; display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .wrap { width: 100%; max-width: calc(1320px + 2 * var(--gut)); margin-inline: auto; padding-inline: var(--gut); }
+  .section { padding-block: var(--rhythm); position: relative; }
+  .section + .section { border-top: 1px solid var(--line); }
+  .section--flush-top { padding-top: 0; }
+
+  /* type */
+  .eyebrow { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; }
+  .eyebrow::before { content: ""; width: 14px; height: 1px; background: var(--muted); }
+  .mono { font-family: var(--font-mono), ui-monospace, monospace; }
+  .display { font-weight: 600; letter-spacing: -0.05em; line-height: 0.95; font-size: clamp(48px, 7.4vw, 112px); text-wrap: balance; }
+  .h1 { font-weight: 600; letter-spacing: -0.045em; line-height: 1; font-size: clamp(42px, 5.6vw, 80px); text-wrap: balance; }
+  .h2 { font-weight: 600; letter-spacing: -0.04em; line-height: 1.04; font-size: clamp(34px, 3.9vw, 56px); text-wrap: balance; }
+  .h2 .soft, .h1 .soft, .display .soft { color: var(--faint); }
+  .h3 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; font-size: clamp(20px, 1.6vw, 23px); }
+  .lead { font-size: clamp(18px, 1.45vw, 21px); line-height: 1.55; color: var(--muted); max-width: 58ch; text-wrap: pretty; }
+  .body { color: var(--muted); max-width: 62ch; text-wrap: pretty; }
+
+  /* buttons: one pair, they step on hover and press on click */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 500; font-size: 16px; letter-spacing: -0.005em; white-space: nowrap; transition: transform .25s var(--ease-out, cubic-bezier(.22,1,.36,1)), background-color .2s, border-color .2s, color .2s, box-shadow .25s; will-change: transform; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0) scale(0.97); transition-duration: .08s; }
+  .btn svg { transition: transform .25s cubic-bezier(.22,1,.36,1); }
+  .btn:hover svg.arrow { transform: translateX(3px); }
+  .btn-primary { background: var(--ember); color: var(--ember-ink); box-shadow: 0 0 0 0 rgb(255 91 31 / 0); }
+  .btn-primary:hover { box-shadow: 0 10px 34px -8px rgb(255 91 31 / 0.5); background: #ff6d36; }
+  .btn-ghost { border: 1px solid var(--line-strong); color: var(--ink); background: rgb(255 255 255 / 0.02); }
+  .btn-ghost:hover { border-color: rgb(255 255 255 / 0.4); background: rgb(255 255 255 / 0.05); }
+  .btn-sm { min-height: 40px; padding: 0 16px; font-size: 15px; }
+  .btn[disabled] { opacity: .45; pointer-events: none; }
+
+  .link { color: var(--ink); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s cubic-bezier(.22,1,.36,1); }
+  .link:hover { background-size: 100% 1px; }
+
+  /* glass: the dock, its panels, the chips and the sheets */
+  .glass { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 50px -18px rgb(0 0 0 / 0.75), 0 2px 8px rgb(0 0 0 / 0.25); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--glass-strong); } }
+
+  /* frames: one card family, one radius scale */
+  .frame { position: relative; overflow: hidden; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
+  .frame > img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.22,1,.36,1); }
+  a:hover > .frame > img, .frame--zoom:hover > img { transform: scale(1.025); }
+  .card { position: relative; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); transition: transform .3s cubic-bezier(.22,1,.36,1), border-color .25s, background-color .25s; }
+  a.card:hover, .card--link:hover { transform: translateY(-2px); border-color: var(--line-strong); background: var(--raised); }
+
+  /* engineering-drawing ticks on a frame's corners */
+  .ticks::before, .ticks::after { content: ""; position: absolute; z-index: 2; width: 14px; height: 14px; pointer-events: none; border-color: rgb(255 255 255 / 0.55); }
+  .ticks::before { top: 12px; left: 12px; border-top: 1px solid; border-left: 1px solid; }
+  .ticks::after { bottom: 12px; right: 12px; border-bottom: 1px solid; border-right: 1px solid; }
+
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 14px; color: var(--ink); background: rgb(255 255 255 / 0.02); }
+  .chip-mono { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.02em; color: var(--muted); }
+
+  /* rows: the spec-sheet list used for capabilities, deliverables and the lifecycle */
+  .rows > * { border-top: 1px solid var(--line); }
+  .rows > *:last-child { border-bottom: 1px solid var(--line); }
+
+  /* forms */
+  .field { display: grid; gap: 8px; }
+  .field > label, .field > .label { font-size: 14px; color: var(--ink); font-weight: 500; }
+  .field .hint { font-size: 13px; color: var(--faint); }
+  .input { width: 100%; min-height: 50px; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink); font-size: 16px; transition: border-color .2s, box-shadow .2s, background-color .2s; }
+  .input::placeholder { color: #7a7a82; }
+  .input:hover { border-color: rgb(255 255 255 / 0.3); }
+  .input:focus { outline: none; border-color: var(--ember); box-shadow: 0 0 0 4px var(--ember-soft); background: var(--raised); }
+  .input[aria-invalid="true"] { border-color: #ff5a4f; }
+  textarea.input { min-height: 140px; resize: vertical; line-height: 1.5; }
+  select.input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 44px; }
+  .error { color: #ff8a80; font-size: 13px; }
+
+  .option { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-size: 15px; cursor: pointer; transition: border-color .2s, color .2s, background-color .2s, transform .2s; text-align: center; }
+  .option:hover { color: var(--ink); border-color: rgb(255 255 255 / 0.32); }
+  .option:active { transform: scale(0.98); }
+  input:checked + .option, .option[aria-pressed="true"] { border-color: var(--ember); color: var(--ink); background: var(--ember-soft); }
+  input:focus-visible + .option { outline: 2px solid var(--ember); outline-offset: 2px; }
+}
+
+/* the ember glow behind a heading or a band */
+.glow { position: absolute; pointer-events: none; border-radius: 50%; filter: blur(80px); background: radial-gradient(closest-side, rgb(255 91 31 / 0.35), rgb(255 91 31 / 0)); }
+
+/* the hero entrance: once, on load */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.enter > * { animation: rise .9s cubic-bezier(.22,1,.36,1) both; }
+.enter > *:nth-child(2) { animation-delay: .08s; }
+.enter > *:nth-child(3) { animation-delay: .16s; }
+.enter > *:nth-child(4) { animation-delay: .24s; }
+.enter > *:nth-child(5) { animation-delay: .32s; }
+
+/* details/summary FAQ */
+.faq summary { list-style: none; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq .plus { transition: transform .3s cubic-bezier(.22,1,.36,1); }
+.faq[open] .plus { transform: rotate(45deg); }
+
+/* the dock: one frosted bar at the top, iOS material */
+.dock-bar {
+  background: rgb(32 32 36 / 0.5);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 20px 50px -20px rgb(0 0 0 / 0.8), 0 2px 10px rgb(0 0 0 / 0.3);
+}
+.dock-panel { animation: panel-in .28s cubic-bezier(.34,1.3,.64,1) both; transform-origin: 50% 0; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .dock-bar { background: rgb(22 22 24 / 0.96); } }
+
+/* the workshop readout frame from the intro: thin corner brackets around a stage */
+.hud { --c: 18px; }
+.hud-c { position: absolute; width: var(--c); height: var(--c); border: 0 solid rgb(255 255 255 / 0.35); z-index: 2; pointer-events: none; }
+.hud-c.tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.hud-c.tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.hud-c.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.hud-c.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+/* a faint engineering grid, used behind the hero and the process */
+.grid-ground { background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 75%); }
+
+/* landing rows: the three disciplines */
+.disc { transition: background-color .3s; }
+.disc:hover { background: rgb(255 255 255 / 0.025); }
+.disc .disc-arrow { transition: transform .35s cubic-bezier(.22,1,.36,1), color .2s; }
+.disc:hover .disc-arrow { transform: translateX(6px); color: var(--ember); }
+.photo-tile img { transition: transform .7s cubic-bezier(.22,1,.36,1); }
+.photo-tile:hover img { transform: scale(1.03); }
+
+/* the forge story: the title fades down from the top, the panel rises from the bottom, the shape fits between */
+.forge-ch { pointer-events: none; }
+.forge-top, .forge-panel { opacity: 0; transition: opacity .45s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+.forge-top { transform: translateY(-14px); }
+.forge-panel { transform: translateY(18px); }
+.forge-ch.is-on .forge-top, .forge-ch.is-on .forge-panel { opacity: 1; transform: none; pointer-events: auto; transition-delay: .12s; }
+.forge-ch.is-on .forge-panel { transition-delay: .22s; }
+@media (prefers-reduced-motion: reduce) { .forge-top, .forge-panel { transform: none !important; transition: opacity .2s; } }
+/* a dark floor under the title block so the lines read on any frame */
+.forge-panel::before { content: ""; position: absolute; inset: -40px -24px -24px; z-index: -1; background: linear-gradient(to top, var(--ground) 55%, transparent); pointer-events: none; }

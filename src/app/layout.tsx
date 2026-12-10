@@ -1,33 +1,27 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { SITE } from "@/content/site";
+import "@/styles/site.css";
+
+// Geist for words, Geist Mono for the workshop's readouts (labels, figures, the hero's HUD).
+const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "DreamForge — Custom 3D Printing & Design Studio",
-  description: "DreamForge provides premium custom 3D printing, prototyping, resin figures, and high-precision CAD modeling services.",
-  icons: {
-    icon: "/logo/DreamForge_LOGO.png",
-    shortcut: "/logo/DreamForge_LOGO.png",
-    apple: "/logo/DreamForge_LOGO.png",
-  },
-  openGraph: {
-    images: ["/logo/DreamForge_LOGO.png"],
-  },
+  metadataBase: new URL(SITE.url),
+  title: { default: "DreamForge — Not just developed. Engineered.", template: "%s · DreamForge" },
+  description: SITE.line,
+  icons: { icon: "/brand/icon.png", apple: "/brand/icon.png" },
+  openGraph: { siteName: "DreamForge", type: "website", images: ["/assets/forge/share.jpg"] },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = { themeColor: "#0b0b0c", colorScheme: "dark", viewportFit: "cover" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="icon" type="image/png" href="/logo/DreamForge_LOGO.png" />
-        <link rel="shortcut icon" type="image/png" href="/logo/DreamForge_LOGO.png" />
-        <link rel="apple-touch-icon" href="/logo/DreamForge_LOGO.png" />
-      </head>
-      <body>
-        <div id="root">{children}</div>
-      </body>
+    <html lang="en-IN" className={`${sans.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

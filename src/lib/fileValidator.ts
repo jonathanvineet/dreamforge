@@ -41,10 +41,10 @@ export function sanitizeFilename(rawName: string): string {
   clean = clean.replace(/\0/g, "");
 
   // Prevent SQL injection patterns (quotes, semicolons, dashes, comment markers, union, select, drop)
-  clean = clean.replace(/['";\-\-]|(\/\*|\*\/)/g, "");
+  clean = clean.replace(/['";-]|(\/\*|\*\/)/g, "");
 
   // Only allow alphanumeric, underscore, hyphen, space and dots
-  clean = clean.replace(/[^a-zA-Z0-9_\-\. ]/g, "_");
+  clean = clean.replace(/[^a-zA-Z0-9_. -]/g, "_");
 
   // Prevent double extension hiding (e.g. model.php.stl or model.exe.stl)
   const parts = clean.split(".");
