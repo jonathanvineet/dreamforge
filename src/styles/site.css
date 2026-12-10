@@ -165,13 +165,27 @@
 .photo-tile img { transition: transform .7s cubic-bezier(.22,1,.36,1); }
 .photo-tile:hover img { transform: scale(1.03); }
 
-/* the forge story: the title fades down from the top, the panel rises from the bottom, the shape fits between */
+/* the forge story. Each word of a headline turns up into place from a blur, the way the stairs turn; the rest follows. */
 .forge-ch { pointer-events: none; }
-.forge-top, .forge-panel { opacity: 0; transition: opacity .45s ease, transform .7s cubic-bezier(.22,1,.36,1); }
-.forge-top { transform: translateY(-14px); }
-.forge-panel { transform: translateY(18px); }
-.forge-ch.is-on .forge-top, .forge-ch.is-on .forge-panel { opacity: 1; transform: none; pointer-events: auto; transition-delay: .12s; }
-.forge-ch.is-on .forge-panel { transition-delay: .22s; }
-@media (prefers-reduced-motion: reduce) { .forge-top, .forge-panel { transform: none !important; transition: opacity .2s; } }
-/* a dark floor under the title block so the lines read on any frame */
-.forge-panel::before { content: ""; position: absolute; inset: -40px -24px -24px; z-index: -1; background: linear-gradient(to top, var(--ground) 55%, transparent); pointer-events: none; }
+.forge-ch .q { display: inline-block; opacity: 0; transform-origin: 50% 100%; }
+.forge-title { perspective: 600px; }
+.forge-ch.is-on .q { animation: quench 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.2s + var(--i) * .08s); }
+@keyframes quench {
+  0%   { opacity: 0; filter: blur(10px); transform: translateY(.2em) rotateX(55deg); }
+  60%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; filter: blur(0); transform: none; }
+}
+.forge-ch .rest { opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; }
+.forge-ch.is-on .rest { opacity: 1; transform: none; pointer-events: auto; transition: opacity .6s ease .75s, transform .8s cubic-bezier(.22,1,.36,1) .75s; }
+/* each hammer strike knocks the words on the anvil's screen */
+.forge.struck .forge-ch.is-on .forge-title { animation: knock .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes knock { 0% { transform: translateY(3px) scaleY(.985); } 100% { transform: none; } }
+@media (max-width: 819px) {
+  .forge-copy { position: relative; isolation: isolate; }
+  .forge-copy::before { content: ""; position: absolute; inset: -48px calc(var(--gut) * -1) -40px; z-index: -1; background: linear-gradient(to top, var(--ground) 62%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forge-ch.is-on .q { animation: none; opacity: 1; }
+  .forge-ch .rest, .forge-ch.is-on .rest { transform: none; transition: opacity .2s; }
+  .forge.struck .forge-ch.is-on .forge-title { animation: none; }
+}

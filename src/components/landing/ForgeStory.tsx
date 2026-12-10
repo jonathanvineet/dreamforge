@@ -8,22 +8,30 @@ import { anvil, circuit, code, hammer, logo, stars, vase } from "./shapes";
 
 type Chapter = { key: string; title: string; body: string; links: { href: string; label: string; primary?: boolean; ext?: boolean }[] };
 
+/** Which side each shape forms on (1 right, -1 left, 0 centre). The words take the other side. */
+const SIDE = [1, -1, 1, -1, 1, 0];
+/** How far apart the shapes sit going down, in world units (a little more than one screen). */
+const DROP = 4.9;
+/** How far around the stairwell each step of the story turns. */
+const TURN = (2 * Math.PI) / 3;
+/** The camera's distance from the centre line. */
+const CAM_R = 6;
+
 /**
- * The landing is one scene, after the DreamForge intro: a cloud of points in deep space that gathers into the DF mark,
- * then, as you scroll, melts and re-forms into the anvil (a hammer swings, sparks fly: the page's only colour), a
- * circuit board, a code editor, a 3D-printed vase, and back into stars. The canvas is pinned; the words for each
- * shape sit at the frame's edges, never beside it.
+ * The landing is a walk down a spiral staircase you never see the middle of. Space gathers into the DF mark; as you
+ * scroll, the camera circles the stairwell and sinks a turn at a time, and the cloud winds down around the same centre
+ * line, a vortex that settles into the next thing we make: the anvil (a hammer strikes, sparks fly: the page's one
+ * colour), a circuit board, a code editor, a printed vase, and back into stars. Only the dotted treads of the stairs
+ * show, curling around behind. Each shape stands on one side of the frame and its words on the other.
  */
 export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
   const section = useRef<HTMLElement>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
-  const typed = useRef<HTMLPreElement>(null);
   const [ch, setCh] = useState(0);
   const [ready, setReady] = useState(false);
   const [gl, setGl] = useState(true);
   const C = chapters.length;
 
-  /* the scene */
   useEffect(() => {
     const host = canvasHost.current, sec = section.current;
     if (!host || !sec) return;
@@ -45,10 +53,15 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
-    camera.position.set(0, 0, 6);
-    const group = new THREE.Group();
-    scene.add(group);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 90);
+    const VIEW_H = 2 * CAM_R * Math.tan(THREE.MathUtils.degToRad(20));
+    /** the camera's angle around the centre line at chapter i: one more turn of the staircase each time */
+    const phi = (i: number) => i * TURN;
+    const placeCamera = (a: number, y: number, jitter = 0) => {
+      camera.position.set(Math.sin(a) * CAM_R + Math.cos(a) * jitter, y, Math.cos(a) * CAM_R - Math.sin(a) * jitter);
+      camera.lookAt(0, y, 0);
+    };
+    placeCamera(0, 0);
 
     (async () => {
       const space = stars(N);
@@ -56,9 +69,28 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       if (disposed) return;
       const forge = anvil(N);
       const SHAPES = [mark, forge.points, circuit(N), code(N), vase(N), stars(N)];
-      const SWAY = [0.16, 0.75, 0.2, 0.2, 1.1, 0.1];
+      const SWAY = [0.14, 0.6, 0.18, 0.18, 1.0, 0.06];
 
-      /* the morphing cloud */
+      /* where each shape stands: on its own turn of the staircase, facing the camera, set to one side */
+      const lay = SHAPES.map(() => ({ c: new THREE.Vector3(), s: 1, a: 0 }));
+      const layout = () => {
+        const W = host.clientWidth, H = host.clientHeight;
+        const k = VIEW_H / H;
+        const phone = W < 820;
+        const usable = Math.min(W, 1400);
+        SHAPES.forEach((_, i) => {
+          const a = phi(i), y = -i * DROP;
+          const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+          if (i === SHAPES.length - 1) { lay[i] = { c: new THREE.Vector3(0, y, 0), s: 1, a }; return; }
+          if (phone) {
+            lay[i] = { c: new THREE.Vector3(0, y + VIEW_H * 0.17, 0), s: Math.min((W * 0.88 * k) / 5.6, (VIEW_H * 0.4) / 3.1), a };
+          } else {
+            lay[i] = { c: new THREE.Vector3(0, y, 0).addScaledVector(right, SIDE[i] * (usable / 4) * k), s: Math.min((usable * 0.5 * 0.86 * k) / 5.6, (VIEW_H * 0.6) / 3.1), a };
+          }
+        });
+      };
+
+      /* the cloud */
       const geo = new THREE.BufferGeometry();
       const aA = new THREE.BufferAttribute(new Float32Array(space), 3);
       const aB = new THREE.BufferAttribute(new Float32Array(mark), 3);
@@ -67,21 +99,56 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       geo.setAttribute("position", aA);
       geo.setAttribute("aB", aB);
       geo.setAttribute("aR", new THREE.BufferAttribute(aR, 1));
-      const uniforms = { uMix: { value: 0 }, uTime: { value: 0 }, uSize: { value: (small ? 15 : 13) * renderer.getPixelRatio() } };
+      const uniforms = {
+        uMix: { value: 0 }, uTime: { value: 0 }, uSize: { value: (small ? 15 : 13) * renderer.getPixelRatio() },
+        uRot: { value: 0 }, uTilt: { value: 0 }, uSpiral: { value: 0 },
+        uOffA: { value: new THREE.Vector3() }, uOffB: { value: new THREE.Vector3() }, uScA: { value: 1 }, uScB: { value: 1 },
+        uPhiA: { value: 0 }, uPhiB: { value: 0 },
+        uMouse: { value: new THREE.Vector2(9, 9) }, uTan: { value: Math.tan(THREE.MathUtils.degToRad(20)) }, uAspect: { value: 1 },
+      };
       const mat = new THREE.ShaderMaterial({
         uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: /* glsl */ `
           attribute vec3 aB; attribute float aR;
-          uniform float uMix, uTime, uSize;
+          uniform float uMix, uTime, uSize, uRot, uTilt, uSpiral, uScA, uScB, uPhiA, uPhiB, uTan, uAspect;
+          uniform vec3 uOffA, uOffB;
+          uniform vec2 uMouse;
           varying float vA;
+          const float PI = 3.14159265;
+          vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+          vec3 turn(vec3 p) {
+            p = rotY(p, uRot);
+            float c2 = cos(uTilt), s2 = sin(uTilt);
+            return vec3(p.x, c2 * p.y - s2 * p.z, s2 * p.y + c2 * p.z);
+          }
           void main() {
             float m = clamp((uMix - aR * 0.35) / 0.65, 0.0, 1.0);
             m = m * m * (3.0 - 2.0 * m);
-            vec3 p = mix(position, aB, m);
-            float fly = sin(m * 3.14159);
-            p += fly * vec3(sin(aR * 91.0 + uTime * 0.6), cos(aR * 57.0 + uTime * 0.5), sin(aR * 33.0)) * 0.9;
+            vec3 A = rotY(turn(position) * uScA, uPhiA) + uOffA;
+            vec3 B = rotY(turn(aB) * uScB, uPhiB) + uOffB;
+
+            // the intro: a plain flight from space to the mark
+            vec3 mid = (A + B) * 0.5 + vec3(sin(aR * 91.0), cos(aR * 57.0), sin(aR * 33.0)) * 0.8;
+            float k = 1.0 - m;
+            vec3 flight = k * k * A + 2.0 * k * m * mid + m * m * B;
+
+            // the staircase: every point winds down around the centre line, the way the camera does,
+            // swinging out wide mid-turn so the cloud becomes a vortex between shapes
+            float angA = atan(A.x, A.z), angB = atan(B.x, B.z);
+            float d = mod(angB - angA, 2.0 * PI);
+            float ang = angA + d * m + sin(m * PI) * (aR - 0.5) * 0.9;
+            float r = mix(length(A.xz), length(B.xz), m) + sin(m * PI) * (1.1 + aR * 1.4);
+            float y = mix(A.y, B.y, m) + sin(m * PI) * (fract(aR * 13.0) - 0.5) * 1.2;
+            vec3 spiral = vec3(sin(ang) * r, y, cos(ang) * r);
+
+            vec3 p = mix(flight, spiral, uSpiral);
             p += vec3(sin(uTime * 0.7 + aR * 20.0), cos(uTime * 0.6 + aR * 13.0), 0.0) * 0.006;
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            // the cursor parts the dots
+            vec2 cur = vec2(uMouse.x * uTan * uAspect, uMouse.y * uTan) * -mv.z;
+            vec2 away = mv.xy - cur;
+            float near = smoothstep(0.75, 0.0, length(away));
+            mv.xy += normalize(away + 1e-4) * near * near * 0.32;
             gl_PointSize = uSize * (0.55 + aR * 0.9) / -mv.z;
             gl_Position = projectionMatrix * mv;
             vA = (0.5 + 0.5 * sin(uTime * 1.7 + aR * 60.0)) * 0.55 + 0.35;
@@ -96,23 +163,55 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       });
       const cloud = new THREE.Points(geo, mat);
       cloud.frustumCulled = false;
-      group.add(cloud);
+      scene.add(cloud);
 
-      /* the hammer: its own cloud, only at the anvil */
+      /* the staircase itself: only its dotted treads, curling around behind the shapes, no column */
+      const depth = (C - 1) * DROP;
+      const TN = small ? 2600 : 5200;
+      const tPos = new Float32Array(TN * 3);
+      const TREAD = 0.16; // one step's rise
+      for (let i = 0; i < TN; i++) {
+        const y = 3 - Math.random() * (depth + 6);
+        const step = Math.round(y / TREAD) * TREAD;
+        const a = (-step / DROP) * TURN + Math.PI + (Math.random() - 0.5) * 0.05;
+        const r = 2.2 + Math.random() * 1.6;
+        tPos.set([Math.sin(a) * r, step, Math.cos(a) * r], i * 3);
+      }
+      const tGeo = new THREE.BufferGeometry();
+      tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+      const tMat = new THREE.PointsMaterial({ size: 0.02, color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
+      const treads = new THREE.Points(tGeo, tMat);
+      treads.frustumCulled = false;
+      scene.add(treads);
+
+      /* the stars around the stairwell */
+      const DN = small ? 900 : 1800;
+      const dPos = new Float32Array(DN * 3);
+      for (let i = 0; i < DN; i++) {
+        const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 9;
+        dPos.set([Math.sin(a) * r, 5 - Math.random() * (depth + 10), Math.cos(a) * r], i * 3);
+      }
+      const dGeo = new THREE.BufferGeometry();
+      dGeo.setAttribute("position", new THREE.BufferAttribute(dPos, 3));
+      const dMat = new THREE.PointsMaterial({ size: 0.035, color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false });
+      scene.add(new THREE.Points(dGeo, dMat));
+
+      /* the anvil's rig: hammer and sparks share its place, turn and scale */
+      const rig = new THREE.Group();
+      const inner = new THREE.Group();
+      rig.add(inner);
+      scene.add(rig);
       const HN = small ? 900 : 1800;
       const hGeo = new THREE.BufferGeometry();
       hGeo.setAttribute("position", new THREE.BufferAttribute(hammer(HN), 3));
       const hMat = new THREE.PointsMaterial({ size: 0.022, color: 0xf3f3f1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-      const hCloud = new THREE.Points(hGeo, hMat);
       const pivot = new THREE.Group();
       pivot.position.set(forge.strike.x + 1.55, forge.strike.y, 0.05);
-      pivot.add(hCloud);
-      group.add(pivot);
+      pivot.add(new THREE.Points(hGeo, hMat));
+      inner.add(pivot);
 
-      /* sparks: the one colour */
       const SN = 420;
-      const sPos = new Float32Array(SN * 3), sVel = new Float32Array(SN * 3), sLife = new Float32Array(SN);
-      const sAlpha = new Float32Array(SN);
+      const sPos = new Float32Array(SN * 3), sVel = new Float32Array(SN * 3), sLife = new Float32Array(SN), sAlpha = new Float32Array(SN);
       const sGeo = new THREE.BufferGeometry();
       sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
       sGeo.setAttribute("alpha", new THREE.BufferAttribute(sAlpha, 1));
@@ -126,7 +225,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       });
       const sparks = new THREE.Points(sGeo, sMat);
       sparks.frustumCulled = false;
-      group.add(sparks);
+      inner.add(sparks);
       let sCur = 0;
       const burst = (count: number) => {
         for (let i = 0; i < count; i++) {
@@ -138,7 +237,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
         }
       };
 
-      /* the burst of rays when the mark forms, as in the intro */
+      /* the rays when the mark first forms */
       const RN = 56;
       const rPos = new Float32Array(RN * 6);
       for (let i = 0; i < RN; i++) {
@@ -149,49 +248,38 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       rGeo.setAttribute("position", new THREE.BufferAttribute(rPos, 3));
       const rMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
       const rays = new THREE.LineSegments(rGeo, rMat);
-      group.add(rays);
+      scene.add(rays);
       let rayT = -1;
 
-      /* sizing: the shape fits itself into the space between the title and the panel, so words never sit on dots */
-      const VIEW_H = 2 * 6 * Math.tan(THREE.MathUtils.degToRad(20));
-      let fitScale = 0.7, fitY = 0, curScale = 0.7, curY = 0, fitAt = 0;
-      const fit = () => {
-        const hr = host.getBoundingClientRect(), vh = hr.height;
-        if (!vh) return;
-        const k = VIEW_H / vh;
-        const pick = (attr: string) => sec.querySelector<HTMLElement>(`.forge-ch.is-on [${attr}]`) ?? sec.querySelector<HTMLElement>(`[data-ch="0"] [${attr}]`);
-        const tEl = pick("data-fit-top"), bEl = pick("data-fit-bottom");
-        const top = tEl ? tEl.getBoundingClientRect().bottom - hr.top + 20 : vh * 0.22;
-        const bot = bEl ? bEl.getBoundingClientRect().top - hr.top - 20 : vh * 0.78;
-        const band = Math.max(60, bot - top) * k;
-        fitScale = Math.min(1, band / 3.1, (VIEW_H * camera.aspect * 0.9) / 5.6);
-        fitY = (vh / 2 - (top + bot) / 2) * k;
-      };
       const resize = () => {
         const w = host.clientWidth, h = host.clientHeight;
         if (!w || !h) return;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        fit(); curScale = fitScale; curY = fitY;
+        uniforms.uAspect.value = w / h;
+        layout();
       };
       const ro = new ResizeObserver(resize);
       ro.observe(host);
       resize();
 
-      /* scroll and pointer */
-      let progress = 0, mx = 0, my = 0;
+      let progress = 0, mx = 0, my = 0, shake = 0;
       const onScroll = () => {
         const r = sec.getBoundingClientRect();
-        const span = r.height - innerHeight;
-        progress = Math.max(0, Math.min(1, -r.top / span)) * (C - 1);
+        progress = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * (C - 1);
       };
-      const onMove = (e: PointerEvent) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; };
+      const onMove = (e: PointerEvent) => {
+        mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5;
+        const r = host.getBoundingClientRect();
+        uniforms.uMouse.value.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+      };
+      const onLeave = () => uniforms.uMouse.value.set(9, 9);
       addEventListener("scroll", onScroll, { passive: true });
       addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
       onScroll();
 
-      /* the intro: space gathers into the mark */
       let intro = still ? 1 : 0;
       let seg = -1;
       const setSeg = (i: number) => {
@@ -203,33 +291,62 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       };
       if (still) { setSeg(0); setReady(true); }
 
-      let raf = 0, last = performance.now(), t = 0, prevCycle = 0, sway = SWAY[0], rotY = 0, rotX = 0, visible = true;
+      let raf = 0, last = performance.now(), t = 0, prevCycle = 0, sway = SWAY[0], rot = 0, tilt = 0, visible = true;
+      let camA = 0, camY = 0;
       const frame = (now: number) => {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now; t += dt;
         uniforms.uTime.value = t;
 
+        let goalA: number, goalY: number;
         if (intro < 1) {
           intro = Math.min(1, intro + dt / 2.6);
           uniforms.uMix.value = intro;
+          uniforms.uSpiral.value = 0;
+          uniforms.uOffA.value.set(0, 0, 0); uniforms.uScA.value = 1; uniforms.uPhiA.value = 0;
+          uniforms.uOffB.value.copy(lay[0].c); uniforms.uScB.value = lay[0].s; uniforms.uPhiB.value = lay[0].a;
+          goalA = 0; goalY = 0;
           if (intro >= 1) { rayT = 0; setReady(true); }
         } else {
           const s = Math.min(C - 2, Math.floor(progress));
           setSeg(s);
-          const f = progress - s;
-          uniforms.uMix.value = THREE.MathUtils.smoothstep(f, 0.12, 0.88);
+          const m = THREE.MathUtils.smoothstep(progress - s, 0.1, 0.9);
+          uniforms.uMix.value = m;
+          uniforms.uSpiral.value = 1;
+          const A = lay[s], B = lay[s + 1];
+          uniforms.uOffA.value.copy(A.c); uniforms.uScA.value = A.s; uniforms.uPhiA.value = A.a;
+          uniforms.uOffB.value.copy(B.c); uniforms.uScB.value = B.s; uniforms.uPhiB.value = B.a;
+          goalA = THREE.MathUtils.lerp(phi(s), phi(s + 1), m);
+          goalY = THREE.MathUtils.lerp(-s * DROP, -(s + 1) * DROP, m);
         }
+        // walk the stairs: around and down together
+        const ease = Math.min(1, dt * 6);
+        camA += (goalA - camA) * ease;
+        camY += (goalY - camY) * ease;
+        shake *= Math.pow(0.002, dt);
+        placeCamera(camA, camY, (Math.random() - 0.5) * shake);
 
-        // rays
+        const near = Math.min(Math.round(progress), SWAY.length - 1);
+        sway += ((intro < 1 ? SWAY[0] : SWAY[near]) - sway) * Math.min(1, dt * 1.5);
+        rot += (Math.sin(t * 0.32) * sway + mx * 0.35 - rot) * Math.min(1, dt * 3);
+        tilt += (my * 0.16 + (near === 1 ? 0.12 : 0) - tilt) * Math.min(1, dt * 3);
+        uniforms.uRot.value = rot;
+        uniforms.uTilt.value = tilt;
+
         if (rayT >= 0) {
           rayT += dt;
           const k = rayT / 1.1;
-          rays.scale.setScalar(1 + k * 0.9);
+          rays.position.copy(lay[0].c);
+          rays.rotation.y = lay[0].a;
+          rays.scale.setScalar(lay[0].s * (1 + k * 0.9));
           rMat.opacity = Math.max(0, 0.9 * (1 - k));
           if (k >= 1) { rayT = -1; rMat.opacity = 0; }
         }
 
-        // the anvil chapter: hammer and sparks
+        rig.position.copy(lay[1].c);
+        rig.rotation.y = lay[1].a;
+        inner.rotation.set(tilt, rot, 0);
+        inner.scale.setScalar(lay[1].s);
         const atAnvil = intro >= 1 ? Math.max(0, 1 - Math.abs(progress - 1) * 1.8) : 0;
         hMat.opacity = atAnvil * 0.9;
         if (atAnvil > 0.02 && !still) {
@@ -239,7 +356,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
           else if (c < 1.55) a = THREE.MathUtils.lerp(-1.2, 0, Math.pow((c - 1.35) / 0.2, 3));
           else a = THREE.MathUtils.lerp(0, -0.12, 1 - Math.pow(1 - Math.min(1, (c - 1.55) / 0.85), 3));
           pivot.rotation.z = a;
-          if (prevCycle < 1.55 && c >= 1.55 && atAnvil > 0.6) burst(110);
+          if (prevCycle < 1.55 && c >= 1.55 && atAnvil > 0.6) { burst(110); shake = 0.05; sec.classList.remove("struck"); void sec.offsetWidth; sec.classList.add("struck"); }
           prevCycle = c;
         } else {
           pivot.rotation.z = -0.4;
@@ -254,18 +371,6 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
         sGeo.attributes.position.needsUpdate = true;
         sGeo.attributes.alpha.needsUpdate = true;
 
-        // motion of the whole cloud
-        const near = Math.round(progress);
-        sway += ((intro < 1 ? SWAY[0] : SWAY[Math.min(near, SWAY.length - 1)]) - sway) * Math.min(1, dt * 1.5);
-        rotY += (Math.sin(t * 0.32) * sway + mx * 0.35 - rotY) * Math.min(1, dt * 3);
-        rotX += (my * 0.18 + (seg === 1 ? 0.12 : 0) - rotX) * Math.min(1, dt * 3);
-        group.rotation.set(rotX, rotY, 0);
-        if (t - fitAt > 0.25) { fit(); fitAt = t; }
-        curScale += (fitScale - curScale) * Math.min(1, dt * 4);
-        curY += (fitY - curY) * Math.min(1, dt * 4);
-        group.scale.setScalar(curScale);
-        group.position.y = curY;
-
         renderer.render(scene, camera);
         raf = visible ? requestAnimationFrame(frame) : 0;
       };
@@ -279,8 +384,9 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       cleanup = () => {
         cancelAnimationFrame(raf); io.disconnect(); ro.disconnect();
         removeEventListener("scroll", onScroll); removeEventListener("pointermove", onMove);
-        [geo, hGeo, sGeo, rGeo].forEach((g) => g.dispose());
-        [mat, hMat, sMat, rMat].forEach((m) => m.dispose());
+        document.documentElement.removeEventListener("pointerleave", onLeave);
+        [geo, tGeo, dGeo, hGeo, sGeo, rGeo].forEach((g) => g.dispose());
+        [mat, tMat, dMat, hMat, sMat, rMat].forEach((m) => m.dispose());
       };
     })().catch(() => { setGl(false); setReady(true); });
 
@@ -298,8 +404,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
     if (!sec) return;
     const on = () => {
       const r = sec.getBoundingClientRect();
-      const p = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * (C - 1);
-      setCh(Math.round(p));
+      setCh(Math.round(Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * (C - 1)));
     };
     on();
     addEventListener("scroll", on, { passive: true });
@@ -309,27 +414,6 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
     section.current?.querySelectorAll<HTMLElement>("[data-ch]").forEach((el) => el.toggleAttribute("inert", Number(el.dataset.ch) !== ch));
   }, [ch]);
 
-  /* the code the intro types in its corner */
-  useEffect(() => {
-    const el = typed.current;
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const text = [
-      'const forge = new Workshop("chennai");',
-      "const brief = await listen(client);",
-      "const design = sketch(brief, { cad: true });",
-      "for (const part of design.parts) {",
-      "  build(part); test(part, { until: \"passed\" });",
-      "}",
-      "handover(design, { docs: true, support: true });",
-    ].join("\n");
-    let i = 0;
-    const id = setInterval(() => {
-      i = i > text.length + 40 ? 0 : i + 1;
-      el.textContent = text.slice(0, Math.min(i, text.length)) + (i % 2 ? "_" : " ");
-    }, 55);
-    return () => clearInterval(id);
-  }, []);
-
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
@@ -337,39 +421,52 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div ref={canvasHost} className="absolute inset-0" aria-hidden="true" />
         {!gl && (
-          <div className="absolute inset-0 grid place-items-center pb-[30vh] text-ink/90" aria-hidden="true"><Mark size={140} /></div>
+          <div className="absolute inset-y-0 right-[12%] grid place-items-center text-ink/90 max-md:inset-x-0 max-md:bottom-[45%]" aria-hidden="true"><Mark size={120} /></div>
         )}
 
-        {/* the frame, as in the intro */}
         <div className="pointer-events-none absolute inset-3 md:inset-5" aria-hidden="true">
           <span className="hud-c tl" /><span className="hud-c tr" /><span className="hud-c bl" /><span className="hud-c br" />
         </div>
-        <pre ref={typed} className="pointer-events-none absolute left-8 top-[104px] hidden max-w-[34ch] whitespace-pre-wrap font-mono text-[11px] leading-[1.7] text-faint xl:block" aria-hidden="true" />
+
+        {/* the descent gauge on the right edge: how far down the forge you are */}
+        <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-3 font-mono text-[10px] text-faint md:right-5 md:flex" aria-hidden="true">
+          {chapters.map((c, i) => (
+            <span key={c.key} className="flex items-center gap-2">
+              <span className={`transition-opacity duration-500 ${i === ch ? "opacity-100" : "opacity-0"}`}>{c.key}</span>
+              <span className={`h-px transition-all duration-500 ${i === ch ? "w-6 bg-ink" : "w-3 bg-white/25"}`} />
+            </span>
+          ))}
+        </div>
 
         {chapters.map((c, i) => {
           const Head = i === 0 ? "h1" : "h2";
           const on = i === ch && (i > 0 || ready);
+          const side = SIDE[i];
+          // the words take the side the shape doesn't
+          const place = side === 0 ? "md:col-span-8 md:col-start-3 md:justify-items-center md:text-center" : side > 0 ? "md:col-span-5 md:col-start-1" : "md:col-span-5 md:col-start-8";
           return (
-            <div key={c.key} data-ch={i} className={`forge-ch absolute inset-0 ${on ? "is-on" : ""}`}>
-              <div data-fit-top className="forge-top absolute inset-x-[var(--gut)] top-[clamp(92px,12.5vh,128px)] text-center">
-                <Head className="mx-auto max-w-[18ch] text-[clamp(34px,5vw,76px)] font-semibold leading-[1] tracking-[-0.045em]">{c.title}</Head>
-              </div>
-              {/* the title block of an engineering drawing: hairline cells across the frame, no box */}
-              <div data-fit-bottom className="forge-panel isolate absolute inset-x-3 bottom-3 grid border-t border-white/15 md:inset-x-5 md:bottom-5 md:grid-cols-[minmax(170px,1fr)_minmax(0,2.2fr)_auto]">
-                <div className="flex items-center justify-between gap-4 px-1 py-3 font-mono text-[11px] text-faint md:grid md:content-between md:justify-normal md:px-5 md:py-5">
-                  <span><span className="text-ink">{pad(i + 1)}</span> / {pad(C)}</span>
-                  <span className="flex gap-1" aria-hidden="true">{chapters.map((x, j) => <span key={x.key} className={`h-px w-4 ${j <= i ? "bg-ink" : "bg-white/20"}`} />)}</span>
-                  <span className="md:mt-3">{c.key}</span>
-                </div>
-                <p className="border-t border-white/10 px-1 py-4 text-[15px] leading-relaxed text-ink/80 md:border-l md:border-t-0 md:px-6 md:py-5 md:text-[16px]">{c.body}</p>
-                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 px-1 pb-1 pt-4 md:border-l md:border-t-0 md:px-6 md:py-5">
-                  {c.links.map((l) =>
-                    l.ext ? (
-                      <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={`btn ${l.primary ? "btn-primary" : "btn-ghost"} btn-sm`}>{l.label}</a>
-                    ) : (
-                      <Link key={l.href} href={l.href} className={`btn ${l.primary ? "btn-primary" : "btn-ghost"} btn-sm`}>{l.label}</Link>
-                    ),
-                  )}
+            <div key={c.key} data-ch={i} className={`forge-ch absolute inset-0 ${on ? "is-on" : ""}`} style={{ ["--from" as string]: side > 0 ? "-28px" : side < 0 ? "28px" : "0px" }}>
+              <div className="wrap grid h-full items-center md:grid-cols-12 max-md:items-end max-md:pb-8">
+                <div className={`forge-copy grid gap-6 ${place}`}>
+                  <p className={`rest flex items-center gap-3 border-t border-white/15 pt-4 font-mono text-[11px] text-faint ${side === 0 ? "md:justify-center md:px-10" : ""}`}>
+                    <span><span className="text-ink">{pad(i + 1)}</span> / {pad(C)}</span>
+                    <span>{c.key}</span>
+                  </p>
+                  <Head className="forge-title text-[clamp(38px,4.8vw,76px)] font-semibold leading-[0.98] tracking-[-0.045em]" aria-label={c.title}>
+                    {c.title.split(" ").map((w, j) => (
+                      <span key={j} aria-hidden="true"><span className="q" style={{ ["--i" as string]: j }}>{w}</span>{" "}</span>
+                    ))}
+                  </Head>
+                  <p className="rest max-w-[44ch] text-[clamp(16px,1.25vw,18px)] leading-relaxed text-muted">{c.body}</p>
+                  <div className={`rest flex flex-wrap gap-2.5 ${side === 0 ? "md:justify-center" : ""}`}>
+                    {c.links.map((l) =>
+                      l.ext ? (
+                        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={`btn ${l.primary ? "btn-primary" : "btn-ghost"}`}>{l.label}</a>
+                      ) : (
+                        <Link key={l.href} href={l.href} className={`btn ${l.primary ? "btn-primary" : "btn-ghost"}`}>{l.label}</Link>
+                      ),
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
