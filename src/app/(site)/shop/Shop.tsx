@@ -35,7 +35,7 @@ export function Shop() {
         <div className="glass flex w-max gap-1 rounded-full p-1.5">
           {(["All", ...CATEGORIES] as const).map((c) => (
             <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}
-              className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] transition-colors ${cat === c ? "bg-ink text-ground" : "text-muted hover:bg-white/[0.06] hover:text-ink"}`}>
+              className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] transition-colors ${cat === c ? "bg-ink text-ground" : "text-muted hover:bg-fg/[0.06] hover:text-ink"}`}>
               {c.replace("&", "and")}
               {!loading && <span className={`mono text-[11px] ${cat === c ? "text-ground/60" : "text-faint"}`}>{c === "All" ? products.length : counts[c]}</span>}
             </button>
@@ -135,7 +135,7 @@ function ProductSheet({ product: p, onClose }: { product: CatalogueProduct; onCl
             <div className="grid grid-cols-4 gap-2">
               {COLOURS.map((c) => (
                 <button key={c.id} type="button" aria-pressed={colour === c.id} onClick={() => setColour(c.id)} className="option flex-col !gap-2 py-3">
-                  <span className="h-6 w-6 rounded-full border border-white/20" style={{ background: c.swatch }} />
+                  <span className="h-6 w-6 rounded-full border border-fg/20" style={{ background: c.swatch }} />
                   <span className="text-[13px]">{c.label}</span>
                 </button>
               ))}

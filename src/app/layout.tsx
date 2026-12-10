@@ -16,11 +16,19 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0b0c", colorScheme: "dark", viewportFit: "cover" };
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f2ece1" }, { media: "(prefers-color-scheme: dark)", color: "#0b0b0c" }],
+  colorScheme: "dark light",
+  viewportFit: "cover",
+};
+
+// Set the saved theme before the first paint, so a day visitor never sees a flash of night.
+const THEME_BOOT = `try{var t=localStorage.getItem("df-theme");document.documentElement.dataset.theme=t==="day"?"day":"night"}catch(e){document.documentElement.dataset.theme="night"}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en-IN" data-theme="night" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
       <body>{children}</body>
     </html>
   );

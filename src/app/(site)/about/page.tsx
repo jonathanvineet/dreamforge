@@ -70,7 +70,7 @@ export default function AboutPage() {
               </thead>
               <tbody>
                 {LIFECYCLE.map((l, i) => (
-                  <tr key={l.stage} className="border-t border-line transition-colors hover:bg-white/[0.02]">
+                  <tr key={l.stage} className="border-t border-line transition-colors hover:bg-fg/[0.02]">
                     <td className="mono py-5 text-[12px] text-ember">{String(i + 1).padStart(2, "0")}</td>
                     <th scope="row" className="py-5 pr-6 text-[17px] font-medium text-ink">{l.stage}</th>
                     <td className="py-5 pr-6 text-[15px] text-muted">{l.what}</td>

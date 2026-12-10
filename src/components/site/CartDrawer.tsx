@@ -35,7 +35,7 @@ export function CartDrawer() {
         className={`glass fixed bottom-3 right-3 top-3 z-[61] flex w-[min(440px,calc(100vw-24px))] flex-col rounded-[28px] outline-none transition-transform duration-500 ease-out ${isOpen ? "translate-x-0" : "translate-x-[calc(100%+24px)]"}`}>
         <div className="flex items-center justify-between px-6 pb-4 pt-5">
           <p className="text-[20px] font-medium">Your cart</p>
-          <button type="button" onClick={closeDrawer} className="grid h-11 w-11 place-items-center rounded-full text-muted transition-colors hover:bg-white/[0.06] hover:text-ink" aria-label="Close cart"><X size={18} /></button>
+          <button type="button" onClick={closeDrawer} className="grid h-11 w-11 place-items-center rounded-full text-muted transition-colors hover:bg-fg/[0.06] hover:text-ink" aria-label="Close cart"><X size={18} /></button>
         </div>
 
         {items.length === 0 ? (

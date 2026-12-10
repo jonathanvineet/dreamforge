@@ -40,7 +40,7 @@ export function Faq({ items }: { items: { q: string; a: string }[] }) {
     <div className="rows">
       {items.map((f) => (
         <details key={f.q} className="faq group">
-          <summary className="flex items-start justify-between gap-6 py-6 text-[19px] font-medium leading-snug text-ink transition-colors hover:text-white">
+          <summary className="flex items-start justify-between gap-6 py-6 text-[19px] font-medium leading-snug text-ink transition-colors hover:text-ember">
             {f.q}
             <span className="plus mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong text-muted" aria-hidden="true">
               <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M6 1v10M1 6h10" /></svg>

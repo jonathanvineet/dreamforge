@@ -7,6 +7,7 @@ import { ChevronDown, Menu, ShoppingBag, X } from "lucide-react";
 import { SERVICES } from "@/content/services";
 import { useCart } from "@/context/CartContext";
 import { Arrow, Mark } from "./ui";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 const LINKS = [
   { href: "/services", label: "Services", panel: true },
@@ -83,7 +84,7 @@ export function Dock() {
           </Link>
 
           <ul ref={list} onPointerLeave={rest} className="relative hidden items-center md:flex">
-            <span ref={pill} aria-hidden="true" className="absolute left-0 top-0 h-10 rounded-full bg-white/[0.1] opacity-0 shadow-[inset_0_1px_0_rgb(255_255_255/0.1)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(.3,1.25,.5,1)]" />
+            <span ref={pill} aria-hidden="true" className="absolute left-0 top-0 h-10 rounded-full bg-fg/[0.1] opacity-0 shadow-[inset_0_1px_0_rgb(255_255_255/0.1)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(.3,1.25,.5,1)]" />
             {LINKS.map((l) => {
               const on = isActive(path, l.href);
               const cls = `${item} ${on ? "text-ink" : "text-muted hover:text-ink"}`;
@@ -102,14 +103,15 @@ export function Dock() {
           </ul>
 
           <div className="ml-auto flex items-center gap-1.5 md:ml-3">
+            <ThemeSwitch />
             {itemCount > 0 && (
-              <button type="button" onClick={openDrawer} className="relative grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-white/[0.08] hover:text-ink" aria-label={`Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`}>
+              <button type="button" onClick={openDrawer} className="relative grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-fg/[0.08] hover:text-ink" aria-label={`Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`}>
                 <ShoppingBag size={18} strokeWidth={1.7} />
                 <span className="absolute right-0.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ember px-1 text-[10px] font-semibold text-ember-ink">{itemCount}</span>
               </button>
             )}
             <Link href="/contact" className="btn btn-primary btn-sm hidden h-10 min-h-0 sm:inline-flex">Start a project</Link>
-            <button type="button" className="grid h-10 w-10 place-items-center rounded-full text-ink transition-colors hover:bg-white/[0.08] md:hidden" aria-expanded={sheet} aria-controls="menu-sheet" aria-label={sheet ? "Close menu" : "Open menu"} onClick={() => setSheet((v) => !v)}>
+            <button type="button" className="grid h-10 w-10 place-items-center rounded-full text-ink transition-colors hover:bg-fg/[0.08] md:hidden" aria-expanded={sheet} aria-controls="menu-sheet" aria-label={sheet ? "Close menu" : "Open menu"} onClick={() => setSheet((v) => !v)}>
               {sheet ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
@@ -119,14 +121,14 @@ export function Dock() {
               <ul className="grid grid-cols-2 gap-1">
                 {SERVICES.map((s) => (
                   <li key={s.slug}>
-                    <Link href={`/services/${s.slug}`} className="grid gap-1 rounded-[16px] px-4 py-3.5 transition-colors hover:bg-white/[0.07]">
+                    <Link href={`/services/${s.slug}`} className="grid gap-1 rounded-[16px] px-4 py-3.5 transition-colors hover:bg-fg/[0.07]">
                       <span className="text-[15px] font-medium text-ink">{s.name}</span>
                       <span className="text-[13px] leading-snug text-muted">{s.short}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <Link href="/services" className="mt-1 flex items-center justify-between rounded-[16px] border-t border-line px-4 py-3 text-[14px] text-muted transition-colors hover:bg-white/[0.05] hover:text-ink">How the six work together <Arrow /></Link>
+              <Link href="/services" className="mt-1 flex items-center justify-between rounded-[16px] border-t border-line px-4 py-3 text-[14px] text-muted transition-colors hover:bg-fg/[0.05] hover:text-ink">How the six work together <Arrow /></Link>
             </div>
           )}
 

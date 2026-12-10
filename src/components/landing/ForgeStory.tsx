@@ -103,7 +103,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
         uMix: { value: 0 }, uTime: { value: 0 }, uSize: { value: (small ? 15 : 13) * renderer.getPixelRatio() },
         uRot: { value: 0 }, uTilt: { value: 0 }, uSpiral: { value: 0 },
         uOffA: { value: new THREE.Vector3() }, uOffB: { value: new THREE.Vector3() }, uScA: { value: 1 }, uScB: { value: 1 },
-        uPhiA: { value: 0 }, uPhiB: { value: 0 },
+        uPhiA: { value: 0 }, uPhiB: { value: 0 }, uInk: { value: new THREE.Color(0xf2f2f7) }, uGain: { value: 0.8 },
         uMouse: { value: new THREE.Vector2(9, 9) }, uTan: { value: Math.tan(THREE.MathUtils.degToRad(20)) }, uAspect: { value: 1 },
       };
       const mat = new THREE.ShaderMaterial({
@@ -154,11 +154,13 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
             vA = (0.5 + 0.5 * sin(uTime * 1.7 + aR * 60.0)) * 0.55 + 0.35;
           }`,
         fragmentShader: /* glsl */ `
+          uniform vec3 uInk;
+          uniform float uGain;
           varying float vA;
           void main() {
             float d = length(gl_PointCoord - 0.5);
             if (d > 0.5) discard;
-            gl_FragColor = vec4(vec3(0.95, 0.95, 0.97), smoothstep(0.5, 0.1, d) * vA * 0.8);
+            gl_FragColor = vec4(uInk, smoothstep(0.5, 0.1, d) * vA * uGain);
           }`,
       });
       const cloud = new THREE.Points(geo, mat);
@@ -250,6 +252,22 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       const rays = new THREE.LineSegments(rGeo, rMat);
       scene.add(rays);
       let rayT = -1;
+
+      /* night: light dots glowing on black. day: graphite dots printed on paper (additive light vanishes on cream) */
+      const applyTheme = () => {
+        const day = document.documentElement.dataset.theme === "day";
+        const blend = day ? THREE.NormalBlending : THREE.AdditiveBlending;
+        uniforms.uInk.value.set(day ? 0x1d1a15 : 0xf2f2f7);
+        uniforms.uGain.value = day ? 0.62 : 0.8;
+        tMat.color.set(day ? 0x1d1a15 : 0xffffff); tMat.opacity = day ? 0.18 : 0.22;
+        dMat.color.set(day ? 0x1d1a15 : 0xffffff); dMat.opacity = day ? 0.28 : 0.4;
+        hMat.color.set(day ? 0x1d1a15 : 0xf3f3f1);
+        rMat.color.set(day ? 0x1d1a15 : 0xffffff);
+        for (const m of [mat, hMat, sMat, rMat]) { m.blending = blend; m.needsUpdate = true; }
+      };
+      applyTheme();
+      const themeWatch = new MutationObserver(applyTheme);
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
       const resize = () => {
         const w = host.clientWidth, h = host.clientHeight;
@@ -382,7 +400,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       raf = requestAnimationFrame(frame);
 
       cleanup = () => {
-        cancelAnimationFrame(raf); io.disconnect(); ro.disconnect();
+        cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); themeWatch.disconnect();
         removeEventListener("scroll", onScroll); removeEventListener("pointermove", onMove);
         document.documentElement.removeEventListener("pointerleave", onLeave);
         [geo, tGeo, dGeo, hGeo, sGeo, rGeo].forEach((g) => g.dispose());
@@ -433,7 +451,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
           {chapters.map((c, i) => (
             <span key={c.key} className="flex items-center gap-2">
               <span className={`transition-opacity duration-500 ${i === ch ? "opacity-100" : "opacity-0"}`}>{c.key}</span>
-              <span className={`h-px transition-all duration-500 ${i === ch ? "w-6 bg-ink" : "w-3 bg-white/25"}`} />
+              <span className={`h-px transition-all duration-500 ${i === ch ? "w-6 bg-ink" : "w-3 bg-fg/25"}`} />
             </span>
           ))}
         </div>
@@ -448,7 +466,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
             <div key={c.key} data-ch={i} className={`forge-ch absolute inset-0 ${on ? "is-on" : ""}`} style={{ ["--from" as string]: side > 0 ? "-28px" : side < 0 ? "28px" : "0px" }}>
               <div className="wrap grid h-full items-center md:grid-cols-12 max-md:items-end max-md:pb-8">
                 <div className={`forge-copy grid gap-6 ${place}`}>
-                  <p className={`rest flex items-center gap-3 border-t border-white/15 pt-4 font-mono text-[11px] text-faint ${side === 0 ? "md:justify-center md:px-10" : ""}`}>
+                  <p className={`rest flex items-center gap-3 border-t border-fg/15 pt-4 font-mono text-[11px] text-faint ${side === 0 ? "md:justify-center md:px-10" : ""}`}>
                     <span><span className="text-ink">{pad(i + 1)}</span> / {pad(C)}</span>
                     <span>{c.key}</span>
                   </p>

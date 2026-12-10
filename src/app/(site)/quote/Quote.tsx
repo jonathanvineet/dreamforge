@@ -289,7 +289,7 @@ export function Quote() {
             <div className="flex items-center justify-between">
               <p className="mono text-[11px] uppercase tracking-[0.08em] text-faint">{mode === "cart" ? "Order summary" : "Estimate"}</p>
               {mode === "upload" && file && !manual && (
-                <span className={`mono rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.06em] ${sliced.result ? "bg-[rgb(70_200_120/0.13)] text-[#7fdca3]" : "bg-white/[0.06] text-muted"}`}>
+                <span className={`mono rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.06em] ${sliced.result ? "bg-[rgb(70_200_120/0.13)] text-[#7fdca3]" : "bg-fg/[0.06] text-muted"}`}>
                   {sliced.loading ? "Slicing…" : sliced.result ? "Sliced" : "Browser estimate"}
                 </span>
               )}
@@ -331,7 +331,7 @@ export function Quote() {
               </dl>
             )}
 
-            <p className="rounded-[14px] bg-white/[0.03] p-4 text-[13px] leading-relaxed text-muted">
+            <p className="rounded-[14px] bg-fg/[0.03] p-4 text-[13px] leading-relaxed text-muted">
               <span className="text-ink">Preliminary.</span> We confirm the final price after checking the model. Nothing is charged before you agree; payment is arranged when we confirm.
             </p>
 
@@ -376,7 +376,7 @@ function Colours({ colour, setColour, note, setNote }: { colour: FilamentColor; 
       <div className="grid grid-cols-4 gap-2">
         {COLOURS.map((c) => (
           <button key={c.id} type="button" aria-pressed={colour === c.id} onClick={() => setColour(c.id)} className="option flex-col !gap-2 py-3">
-            <span className="h-6 w-6 rounded-full border border-white/20" style={{ background: c.swatch }} /><span className="text-[13px]">{c.label}</span>
+            <span className="h-6 w-6 rounded-full border border-fg/20" style={{ background: c.swatch }} /><span className="text-[13px]">{c.label}</span>
           </button>
         ))}
       </div>

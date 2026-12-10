@@ -55,7 +55,7 @@ export function Footer() {
 
       {/* the name, set large across the wrap */}
       <div className="wrap mt-20 select-none" aria-hidden="true">
-        <p className="bg-gradient-to-b from-[#2a2a2e] to-transparent bg-clip-text text-center font-semibold leading-[0.8] tracking-[-0.06em] text-transparent [font-size:clamp(64px,19vw,290px)]">
+        <p className="bg-gradient-to-b from-steel to-transparent bg-clip-text text-center font-semibold leading-[0.8] tracking-[-0.06em] text-transparent [font-size:clamp(64px,19vw,290px)]">
           DreamForge
         </p>
       </div>

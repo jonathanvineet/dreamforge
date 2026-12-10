@@ -10,8 +10,8 @@
   --surface: #131315;
   --raised: #1a1a1d;
   --steel: #2a2a2e;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.16);
+  --line: rgb(var(--fg) / 0.08);
+  --line-strong: rgb(var(--fg) / 0.16);
   --ink: #f3f3f1;
   --muted: #9c9ca3;
   --faint: #66666d;
@@ -21,13 +21,40 @@
 
   --glass: rgb(28 28 31 / 0.55);
   --glass-strong: rgb(20 20 22 / 0.85);
-  --glass-edge: rgb(255 255 255 / 0.12);
-  --glass-hi: rgb(255 255 255 / 0.16);
+  --glass-edge: rgb(var(--fg) / 0.12);
+  --glass-hi: rgb(var(--fg) / 0.16);
 
   --gut: clamp(20px, 4vw, 48px);
   --rhythm: clamp(88px, 11vw, 160px);
+  --fg: 255 255 255;          /* the colour hairlines, tints and the dots are drawn in */
+  --dock-bg: rgb(32 32 36 / 0.5);
+  --shade: 0 0 0;             /* what text shadows and scrims are made of */
   color-scheme: dark;
 }
+
+/* day: warm paper, graphite ink, the same spark */
+html[data-theme="day"] {
+  --ground: #f2ece1;
+  --surface: #ebe4d6;
+  --raised: #e3dbcb;
+  --steel: #d6cdbb;
+  --ink: #1b1813;
+  --muted: #5e584e;
+  --faint: #8b8477;
+  --ember: #f0501a;
+  --ember-soft: rgb(240 80 26 / 0.12);
+  --ember-ink: #fffaf2;
+  --glass: rgb(250 246 238 / 0.6);
+  --glass-strong: rgb(246 241 231 / 0.92);
+  --fg: 27 24 19;
+  --dock-bg: rgb(250 246 238 / 0.62);
+  --shade: 242 236 225;
+  color-scheme: light;
+}
+html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { text-shadow: 0 2px 24px rgb(var(--shade) / .9); }
+
+/* the day/night switch: the new theme opens as a circle from the button */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @layer base {
   html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; scroll-padding-top: 112px; }
@@ -66,8 +93,8 @@
   .btn:hover svg.arrow { transform: translateX(3px); }
   .btn-primary { background: var(--ember); color: var(--ember-ink); box-shadow: 0 0 0 0 rgb(255 91 31 / 0); }
   .btn-primary:hover { box-shadow: 0 10px 34px -8px rgb(255 91 31 / 0.5); background: #ff6d36; }
-  .btn-ghost { border: 1px solid var(--line-strong); color: var(--ink); background: rgb(255 255 255 / 0.02); }
-  .btn-ghost:hover { border-color: rgb(255 255 255 / 0.4); background: rgb(255 255 255 / 0.05); }
+  .btn-ghost { border: 1px solid var(--line-strong); color: var(--ink); background: rgb(var(--fg) / 0.02); }
+  .btn-ghost:hover { border-color: rgb(var(--fg) / 0.4); background: rgb(var(--fg) / 0.05); }
   .btn-sm { min-height: 40px; padding: 0 16px; font-size: 15px; }
   .btn[disabled] { opacity: .45; pointer-events: none; }
 
@@ -86,11 +113,11 @@
   a.card:hover, .card--link:hover { transform: translateY(-2px); border-color: var(--line-strong); background: var(--raised); }
 
   /* engineering-drawing ticks on a frame's corners */
-  .ticks::before, .ticks::after { content: ""; position: absolute; z-index: 2; width: 14px; height: 14px; pointer-events: none; border-color: rgb(255 255 255 / 0.55); }
+  .ticks::before, .ticks::after { content: ""; position: absolute; z-index: 2; width: 14px; height: 14px; pointer-events: none; border-color: rgb(var(--fg) / 0.55); }
   .ticks::before { top: 12px; left: 12px; border-top: 1px solid; border-left: 1px solid; }
   .ticks::after { bottom: 12px; right: 12px; border-bottom: 1px solid; border-right: 1px solid; }
 
-  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 14px; color: var(--ink); background: rgb(255 255 255 / 0.02); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 14px; color: var(--ink); background: rgb(var(--fg) / 0.02); }
   .chip-mono { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.02em; color: var(--muted); }
 
   /* rows: the spec-sheet list used for capabilities, deliverables and the lifecycle */
@@ -103,7 +130,7 @@
   .field .hint { font-size: 13px; color: var(--faint); }
   .input { width: 100%; min-height: 50px; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink); font-size: 16px; transition: border-color .2s, box-shadow .2s, background-color .2s; }
   .input::placeholder { color: #7a7a82; }
-  .input:hover { border-color: rgb(255 255 255 / 0.3); }
+  .input:hover { border-color: rgb(var(--fg) / 0.3); }
   .input:focus { outline: none; border-color: var(--ember); box-shadow: 0 0 0 4px var(--ember-soft); background: var(--raised); }
   .input[aria-invalid="true"] { border-color: #ff5a4f; }
   textarea.input { min-height: 140px; resize: vertical; line-height: 1.5; }
@@ -111,7 +138,7 @@
   .error { color: #ff8a80; font-size: 13px; }
 
   .option { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-size: 15px; cursor: pointer; transition: border-color .2s, color .2s, background-color .2s, transform .2s; text-align: center; }
-  .option:hover { color: var(--ink); border-color: rgb(255 255 255 / 0.32); }
+  .option:hover { color: var(--ink); border-color: rgb(var(--fg) / 0.32); }
   .option:active { transform: scale(0.98); }
   input:checked + .option, .option[aria-pressed="true"] { border-color: var(--ember); color: var(--ink); background: var(--ember-soft); }
   input:focus-visible + .option { outline: 2px solid var(--ember); outline-offset: 2px; }
@@ -136,11 +163,11 @@
 
 /* the dock: one frosted bar at the top, iOS material */
 .dock-bar {
-  background: rgb(32 32 36 / 0.5);
+  background: var(--dock-bg);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 20px 50px -20px rgb(0 0 0 / 0.8), 0 2px 10px rgb(0 0 0 / 0.3);
+  border: 1px solid rgb(var(--fg) / 0.12);
+  box-shadow: inset 0 1px 0 rgb(var(--fg) / 0.14), 0 20px 50px -20px rgb(0 0 0 / 0.8), 0 2px 10px rgb(0 0 0 / 0.3);
 }
 .dock-panel { animation: panel-in .28s cubic-bezier(.34,1.3,.64,1) both; transform-origin: 50% 0; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -148,18 +175,18 @@
 
 /* the workshop readout frame from the intro: thin corner brackets around a stage */
 .hud { --c: 18px; }
-.hud-c { position: absolute; width: var(--c); height: var(--c); border: 0 solid rgb(255 255 255 / 0.35); z-index: 2; pointer-events: none; }
+.hud-c { position: absolute; width: var(--c); height: var(--c); border: 0 solid rgb(var(--fg) / 0.35); z-index: 2; pointer-events: none; }
 .hud-c.tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
 .hud-c.tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
 .hud-c.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
 .hud-c.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
 /* a faint engineering grid, used behind the hero and the process */
-.grid-ground { background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 75%); }
+.grid-ground { background-image: linear-gradient(rgb(var(--fg) / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--fg) / 0.035) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 75%); }
 
 /* landing rows: the three disciplines */
 .disc { transition: background-color .3s; }
-.disc:hover { background: rgb(255 255 255 / 0.025); }
+.disc:hover { background: rgb(var(--fg) / 0.025); }
 .disc .disc-arrow { transition: transform .35s cubic-bezier(.22,1,.36,1), color .2s; }
 .disc:hover .disc-arrow { transform: translateX(6px); color: var(--ember); }
 .photo-tile img { transition: transform .7s cubic-bezier(.22,1,.36,1); }
@@ -182,7 +209,7 @@
 @keyframes knock { 0% { transform: translateY(3px) scaleY(.985); } 100% { transform: none; } }
 @media (max-width: 819px) {
   .forge-copy { position: relative; isolation: isolate; }
-  .forge-copy::before { content: ""; position: absolute; inset: -48px calc(var(--gut) * -1) -40px; z-index: -1; background: linear-gradient(to top, var(--ground) 62%, transparent); }
+  .forge-copy::before { content: ""; position: absolute; inset: -48px calc(var(--gut) * -1) -40px; z-index: -1; background: linear-gradient(to top, var(--ground) 62%, rgb(var(--shade) / 0)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .forge-ch.is-on .q { animation: none; opacity: 1; }

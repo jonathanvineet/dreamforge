@@ -450,10 +450,10 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#131315] transition-all duration-300 ${className}`}
+      className={`relative w-full rounded-2xl overflow-hidden border border-fg/[0.08] bg-[#131315] transition-all duration-300 ${className}`}
     >
       {/* 3D Viewport Header Bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06] bg-black/30">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-fg/[0.06] bg-black/30">
         <div className="flex items-center gap-2 text-xs">
           <span className="w-1.5 h-1.5 rounded-full bg-[#ff5b1f]" />
           <span className="font-mono text-zinc-300 font-medium text-[11px] tracking-wide">
@@ -463,7 +463,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
 
         {/* Minimal Floating Control Pill */}
         {isSTL && (
-          <div className="flex items-center gap-1 bg-white/[0.04] border border-white/[0.08] p-1 rounded-lg">
+          <div className="flex items-center gap-1 bg-fg/[0.04] border border-fg/[0.08] p-1 rounded-lg">
             <button
               type="button"
               onClick={() => setIsTurntable(!isTurntable)}
@@ -512,7 +512,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
         ) : (
           // Non-STL CAD format fallback card (3MF, OBJ, STEP)
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#ff5b1f] mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-fg/[0.04] border border-fg/10 flex items-center justify-center text-[#ff5b1f] mb-3">
               <Box className="w-7 h-7" />
             </div>
             <h4 className="text-sm font-semibold text-white tracking-wide mb-1 font-mono">
@@ -555,7 +555,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
 
       {/* Minimalist Telemetry Footer */}
       {metrics && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-t border-white/[0.06] bg-black/20 text-xs font-mono text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-t border-fg/[0.06] bg-black/20 text-xs font-mono text-zinc-400">
           <div className="flex items-center gap-4">
             <div>
               <span className="text-zinc-500 text-[10px] block uppercase">Dimensions</span>
@@ -565,7 +565,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
               </span>
             </div>
 
-            <div className="h-6 w-px bg-white/[0.06]" />
+            <div className="h-6 w-px bg-fg/[0.06]" />
 
             <div>
               <span className="text-zinc-500 text-[10px] block uppercase">Volume</span>
@@ -575,7 +575,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
               </span>
             </div>
 
-            <div className="h-6 w-px bg-white/[0.06]" />
+            <div className="h-6 w-px bg-fg/[0.06]" />
 
             <div>
               <span className="text-zinc-500 text-[10px] block uppercase">Est. Weight</span>

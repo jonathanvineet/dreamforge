@@ -8,11 +8,11 @@ export function ServiceThumb({ service }: { service: Service }) {
   if (service.slug === "software") {
     return (
       <div className="grid h-full w-full grid-cols-[22%_1fr] gap-2 bg-[#131315] p-3 transition-transform duration-700 ease-out group-hover:scale-[1.03]" aria-hidden="true">
-        <div className="grid content-start gap-1.5">{[1, 0, 0, 0].map((a, i) => <span key={i} className={`h-2 rounded-sm ${a ? "bg-white/20" : "bg-white/[0.07]"}`} />)}</div>
+        <div className="grid content-start gap-1.5">{[1, 0, 0, 0].map((a, i) => <span key={i} className={`h-2 rounded-sm ${a ? "bg-fg/20" : "bg-fg/[0.07]"}`} />)}</div>
         <div className="grid content-start gap-2">
-          <div className="grid grid-cols-3 gap-1.5">{[0, 1, 2].map((i) => <span key={i} className="h-7 rounded-md border border-white/10 bg-white/[0.03]" />)}</div>
+          <div className="grid grid-cols-3 gap-1.5">{[0, 1, 2].map((i) => <span key={i} className="h-7 rounded-md border border-fg/10 bg-fg/[0.03]" />)}</div>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-2"><span className="h-2 flex-1 rounded-sm bg-white/[0.08]" /><span className={`h-2.5 w-8 rounded-full ${i === 0 ? "bg-[#ff5b1f]/60" : i === 1 ? "bg-emerald-400/40" : "bg-white/10"}`} /></div>
+            <div key={i} className="flex items-center gap-2"><span className="h-2 flex-1 rounded-sm bg-fg/[0.08]" /><span className={`h-2.5 w-8 rounded-full ${i === 0 ? "bg-[#ff5b1f]/60" : i === 1 ? "bg-emerald-400/40" : "bg-fg/10"}`} /></div>
           ))}
         </div>
       </div>

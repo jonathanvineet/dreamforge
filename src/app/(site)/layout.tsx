@@ -14,7 +14,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <main id="main" className="relative z-[1]">{children}</main>
       <div className="relative z-[1]"><Footer /></div>
       <CartDrawer />
-      <Toaster theme="dark" position="top-center" toastOptions={{ style: { background: "#1a1a1d", border: "1px solid rgb(255 255 255 / 0.12)", color: "#f3f3f1" } }} />
+      <Toaster position="top-center" toastOptions={{ style: { background: "var(--raised)", border: "1px solid var(--line-strong)", color: "var(--ink)" } }} />
     </CartProvider>
   );
 }

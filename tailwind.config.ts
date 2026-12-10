@@ -18,6 +18,7 @@ export default {
         faint: "var(--faint)",
         ember: { DEFAULT: "var(--ember)", soft: "var(--ember-soft)", ink: "var(--ember-ink)" },
         steel: "var(--steel)",
+        fg: "rgb(var(--fg) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
