@@ -2,14 +2,14 @@ import { Toaster } from "sonner";
 import { CartProvider } from "@/context/CartContext";
 import { CartDrawer } from "@/components/site/CartDrawer";
 import { Dock } from "@/components/site/Dock";
-import { Embers } from "@/components/site/Embers";
+import { DotField } from "@/components/site/DotField";
 import { Footer } from "@/components/site/Footer";
 
-// Every page but the landing: the glass dock, the rising embers behind the content, the footer and the cart.
+// Every page: the dock, the dot field that carries the landing's journey on (not drawn on the landing itself), the footer and the cart.
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider>
-      <Embers />
+      <DotField />
       <Dock />
       <main id="main" className="relative z-[1]">{children}</main>
       <div className="relative z-[1]"><Footer /></div>

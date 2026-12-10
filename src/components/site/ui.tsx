@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { whatsappLink } from "@/content/site";
+import type { ShapeKey } from "./dotShapes";
 
 /** The DreamForge mark from the launch reel (public/brand/df-mark.png), drawn in the current text colour. */
 export function Mark({ size = 28, className = "" }: { size?: number; className?: string }) {
@@ -54,64 +55,92 @@ export function Faq({ items }: { items: { q: string; a: string }[] }) {
 }
 
 /** The closing band on every page: one statement, the main action, WhatsApp beside it. */
-export function CtaBand({ title = "Tell us what you are building.", soft = "Send a few lines. We reply with questions, then a scoped proposal.", action = "Start a project", href = "/contact" }: { title?: string; soft?: string; action?: string; href?: string }) {
+export function CtaBand({ title = "Tell us what you are building.", soft = "Send a few lines. We reply with questions, then a scoped proposal.", action = "Start a project", href = "/contact", shape = "chat" }: { title?: string; soft?: string; action?: string; href?: string; shape?: ShapeKey }) {
   return (
-    <section className="section overflow-hidden" aria-labelledby="cta-title">
-      <div className="glow left-1/2 top-[55%] h-[420px] w-[900px] -translate-x-1/2 -translate-y-1/2 opacity-70" />
-      <div className="wrap relative grid gap-10 lg:grid-cols-12 lg:items-end">
-        <h2 id="cta-title" className="display lg:col-span-8">
-          {title} <span className="soft">{soft}</span>
-        </h2>
-        <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
-          <Link href={href} className="btn btn-primary">
-            {action} <Arrow />
-          </Link>
-          <a href={whatsappLink()} className="btn btn-ghost" target="_blank" rel="noopener noreferrer">
-            Message on WhatsApp
-          </a>
+    <section className="section border-t border-line" aria-labelledby="cta-title">
+      <div className="wrap grid items-center gap-12 lg:grid-cols-12">
+        <div className="grid gap-8 lg:col-span-7">
+          <h2 id="cta-title" className="h1">
+            {title} <span className="soft">{soft}</span>
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            <Link href={href} className="btn btn-primary">{action} <Arrow /></Link>
+            <a href={whatsappLink()} className="btn btn-ghost" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>
+          </div>
         </div>
+        <DotStage shape={shape} className="h-[clamp(220px,30vh,300px)] lg:col-span-5 lg:h-[min(50vh,440px)]" />
       </div>
     </section>
   );
 }
 
-/** Page hero used by the inner pages: eyebrow, h1, lead, actions; an optional visual on the right. */
-export function PageHero({ eyebrow, title, soft, lead, actions, aside }: { eyebrow: string; title: string; soft?: string; lead?: string; actions?: ReactNode; aside?: ReactNode }) {
-  const top = "relative overflow-hidden pb-[var(--rhythm)] pt-[calc(var(--rhythm)+40px)] md:pt-[calc(var(--rhythm)+64px)]";
-  if (!aside) {
-    // the statement hero: the headline wide on the left, the lead and actions under it on the right
-    return (
-      <section className={top}>
-        <div className="glow -left-40 -top-40 h-[520px] w-[720px] opacity-40" />
-        <div className="wrap relative grid gap-10 lg:grid-cols-12 lg:gap-y-14">
-          <div className="enter grid gap-7 lg:col-span-10">
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <h1 className="display max-w-[15ch]">
-              {title} {soft && <span className="soft">{soft}</span>}
-            </h1>
-          </div>
-          <div className="enter grid content-start gap-7 lg:col-span-5 lg:col-start-8 [&>*]:[animation-delay:.25s]">
-            {lead && <p className="lead">{lead}</p>}
-            {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
-          </div>
-        </div>
-      </section>
-    );
-  }
+/**
+ * An empty place on the page that belongs to the dots: the DotField forms `shape` here and keeps it pinned while
+ * the page scrolls. The thin corner marks frame it like the landing's scene.
+ */
+export function DotStage({ shape, className = "" }: { shape: ShapeKey; className?: string }) {
   return (
-    <section className={top}>
-      <div className="glow -left-40 -top-40 h-[520px] w-[720px] opacity-40" />
-      <div className="wrap relative grid gap-12 lg:grid-cols-12 lg:items-center">
-        <div className="enter grid gap-7 lg:col-span-6">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="h1">
-            {title} {soft && <span className="soft">{soft}</span>}
-          </h1>
-          {lead && <p className="lead">{lead}</p>}
-          {actions && <div className="flex flex-wrap gap-3 pt-1">{actions}</div>}
+    <div data-dot-stage={shape} aria-hidden="true" className={`relative ${className}`}>
+      <span className="hud-c tl" /><span className="hud-c tr" /><span className="hud-c bl" /><span className="hud-c br" />
+    </div>
+  );
+}
+
+/**
+ * A chapter of an inner page: words on one side, a dot stage on the other. Chapters alternate sides as they go
+ * down, so the dots cross the page between them.
+ */
+export function DotChapter({ id, shape, side = "right", eyebrow, title, soft, lead, children, stageClass = "" }: {
+  id?: string; shape: ShapeKey; side?: "left" | "right"; eyebrow?: string; title: string; soft?: string; lead?: string; children?: ReactNode; stageClass?: string;
+}) {
+  const stageRight = side === "right";
+  return (
+    <section id={id} className="section" aria-labelledby={id ? `${id}-title` : undefined}>
+      <div className="wrap grid items-center gap-12 lg:grid-cols-12">
+        <div className={`grid content-start gap-8 lg:col-span-6 ${stageRight ? "lg:col-start-1" : "lg:col-start-7 lg:row-start-1"}`}>
+          <div className="grid gap-5">
+            {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+            <h2 id={id ? `${id}-title` : undefined} className="h2">
+              {title} {soft && <span className="soft">{soft}</span>}
+            </h2>
+            {lead && <p className="lead">{lead}</p>}
+          </div>
+          {children}
         </div>
-        <div className="enter lg:col-span-6 [&>*]:[animation-delay:.2s]">{aside}</div>
+        <DotStage shape={shape} className={`h-[clamp(240px,36vh,340px)] lg:col-span-5 lg:h-[min(58vh,520px)] ${stageRight ? "lg:col-start-8" : "lg:col-start-1 lg:row-start-1"} ${stageClass}`} />
       </div>
     </section>
+  );
+}
+
+/**
+ * Page hero used by the inner pages. The headline, lead and actions on the left; on the right a dot stage with the
+ * page's first shape. A page's own picture (`aside`) gets a band of its own under the hero, so the dots never sit
+ * on a photo.
+ */
+export function PageHero({ eyebrow, title, soft, lead, actions, aside, shape = "gears" }: { eyebrow: string; title: string; soft?: string; lead?: string; actions?: ReactNode; aside?: ReactNode; shape?: ShapeKey }) {
+  return (
+    <>
+      <section className="relative pb-[var(--rhythm)] pt-[calc(var(--rhythm)+40px)] md:pt-[calc(var(--rhythm)+56px)]">
+        <div className="wrap relative grid gap-10 lg:grid-cols-12 lg:items-center">
+          <div className="enter grid gap-7 lg:col-span-7">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <h1 className="h1 max-w-[16ch]">
+              {title} {soft && <span className="soft">{soft}</span>}
+            </h1>
+            {lead && <p className="lead">{lead}</p>}
+            {actions && <div className="flex flex-wrap gap-3 pt-1">{actions}</div>}
+          </div>
+          <DotStage shape={shape} className="h-[clamp(240px,34vh,320px)] lg:col-span-5 lg:h-[min(56vh,520px)]" />
+        </div>
+      </section>
+      {aside && (
+        <section className="pb-[var(--rhythm)]" aria-label="In practice">
+          <div className="wrap grid lg:grid-cols-12">
+            <div className="lg:col-span-10 lg:col-start-2">{aside}</div>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
