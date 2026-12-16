@@ -30,6 +30,7 @@ export function DotField() {
   const host = useRef<HTMLDivElement>(null);
   const goTo = useRef<() => void>(() => {});
   const onLanding = path === "/";
+  const behindContent = path === "/quote" || path === "/cart";
 
   useEffect(() => {
     const el = host.current;
@@ -56,8 +57,13 @@ export function DotField() {
     /* shapes, built once each */
     const cache = new Map<ShapeKey, Float32Array>();
     const pending = new Map<ShapeKey, Promise<Float32Array>>();
+    let disposed = false;
     const get = (k: ShapeKey) => {
-      if (!pending.has(k)) pending.set(k, buildShape(k, N).then((a) => { cache.set(k, a); return a; }));
+      if (!pending.has(k)) pending.set(k, buildShape(k, N).then((a) => {
+        cache.set(k, a);
+        if (still && !disposed) kick();
+        return a;
+      }));
       return pending.get(k)!;
     };
     const space = stars(N);
@@ -253,6 +259,7 @@ export function DotField() {
       base = { a: Math.max(base.a, camA) + TURN, y: Math.min(base.y, camY) - DROP };
       travel = still ? 1 : 0;
       measure();
+      if (still) kick();
       setTimeout(measure, 120);
       setTimeout(measure, 700);
     };
@@ -333,7 +340,7 @@ export function DotField() {
     };
     const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
     const onVis = () => { visible = !document.hidden; if (visible) kick(); };
-    const onScrollStill = () => { if (still) requestAnimationFrame(frame); };
+    const onScrollStill = () => { if (still) kick(); };
     document.addEventListener("visibilitychange", onVis);
     addEventListener("scroll", onScrollStill, { passive: true });
 
@@ -354,6 +361,7 @@ export function DotField() {
     };
 
     return () => {
+      disposed = true;
       goTo.current = () => {};
       cleanup();
       renderer.dispose();
@@ -370,5 +378,5 @@ export function DotField() {
   }, [path, onLanding]);
 
   if (onLanding) return null;
-  return <div ref={host} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[30]" />;
+  return <div ref={host} aria-hidden="true" className={`pointer-events-none fixed inset-0 ${behindContent ? "z-0" : "z-[30]"}`} />;
 }

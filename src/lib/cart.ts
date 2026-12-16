@@ -1,0 +1,46 @@
+export type FilamentColor = "black" | "white" | "grey" | "special";
+export type LayerHeight = "0.20mm" | "0.12mm" | "0.28mm";
+
+export const FINISH_SURCHARGE = {
+  "Standard Raw Print": 0,
+  "Hand-Sanded & Smoothed": 90,
+  "Primer Coated & Ready to Paint": 160,
+};
+
+export const MODEL_BUCKET = "website-order-models";
+export const MAX_QUANTITY = 500;
+export const MAX_CART_LINES = 20;
+export const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+
+export type CustomPrint =
+  | { kind: "model"; filename: string; bytes: number; infill: number; estimateUnit: number | null; source: "browser" | "slicer" | "review" }
+  | { kind: "design"; brief: string; size: string };
+
+export interface CartItem {
+  productId: string;
+  title: string;
+  image: string | null;
+  category: string;
+  basePrice: number;
+  dimensions: string | null;
+  quantity: number;
+  filamentColor: FilamentColor;
+  specialColorNote: string;
+  layerHeight: LayerHeight;
+  postFinish: string;
+  custom?: CustomPrint;
+  lineTotal: number;
+}
+
+export function shopLineTotal(basePrice: number, finish: string, color: FilamentColor, quantity: number) {
+  const fees: Record<string, number> = FINISH_SURCHARGE;
+  return (basePrice + (fees[finish] ?? 0) + (color === "special" ? 60 : 0)) * quantity;
+}
+
+export function cartLinePrice(item: CartItem): number | null {
+  if (!item.custom) return item.lineTotal;
+  if (item.custom.kind === "design" || item.custom.estimateUnit === null) return null;
+  return item.custom.estimateUnit * item.quantity;
+}
+
+export const shopShipping = (subtotal: number) => subtotal > 500 || subtotal === 0 ? 0 : 79;

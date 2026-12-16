@@ -1,38 +1,22 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useReducer } from "react";
+import { MAX_QUANTITY, cartLinePrice, shopLineTotal, type CartItem } from "@/lib/cart";
+import { removeCartFile } from "@/lib/cartFiles";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export type FilamentColor = "black" | "white" | "grey" | "special";
-export type LayerHeight = "0.20mm" | "0.12mm" | "0.28mm";
-
-export interface CartItem {
-  productId: string;
-  title: string;
-  image: string | null;
-  category: string;
-  basePrice: number;       // ₹ INR base from Supabase
-  dimensions: string | null;
-  // per-item print options
-  quantity: number;
-  filamentColor: FilamentColor;
-  specialColorNote: string;
-  layerHeight: LayerHeight;
-  postFinish: string;
-  lineTotal: number;       // computed = (basePrice + finishSurcharge) × quantity
-}
+export type { CartItem, FilamentColor, LayerHeight } from "@/lib/cart";
 
 interface CartState {
   items: CartItem[];
   isOpen: boolean;
+  ready: boolean;
 }
 
 type CartAction =
   | { type: "ADD_ITEM"; payload: Omit<CartItem, "lineTotal"> }
   | { type: "REMOVE_ITEM"; productId: string }
   | { type: "UPDATE_ITEM"; productId: string; patch: Partial<Omit<CartItem, "productId" | "lineTotal">> }
-  | { type: "CLEAR_CART" }
+  | { type: "REMOVE_ORDERED"; items: CartItem[] }
   | { type: "TOGGLE_DRAWER" }
   | { type: "OPEN_DRAWER" }
   | { type: "CLOSE_DRAWER" }
@@ -40,20 +24,12 @@ type CartAction =
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const FINISH_SURCHARGE: Record<string, number> = {
-  "Standard Raw Print": 0,
-  "Hand-Sanded & Smoothed": 90,
-  "Primer Coated & Ready to Paint": 160,
-};
-
-function computeLineTotal(item: Omit<CartItem, "lineTotal">): number {
-  const surcharge = FINISH_SURCHARGE[item.postFinish] ?? 0;
-  const colorSurcharge = item.filamentColor === "special" ? 60 : 0;
-  return (item.basePrice + surcharge + colorSurcharge) * item.quantity;
-}
-
 function withLineTotal(item: Omit<CartItem, "lineTotal">): CartItem {
-  return { ...item, lineTotal: computeLineTotal(item) };
+  const quantity = Math.min(MAX_QUANTITY, Math.max(1, item.quantity));
+  const lineTotal = item.custom
+    ? (item.custom.kind === "model" ? item.custom.estimateUnit ?? 0 : 0) * quantity
+    : shopLineTotal(item.basePrice, item.postFinish, item.filamentColor, quantity);
+  return { ...item, quantity, lineTotal };
 }
 
 // ─── Reducer ──────────────────────────────────────────────────────────────────
@@ -61,7 +37,7 @@ function withLineTotal(item: Omit<CartItem, "lineTotal">): CartItem {
 function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case "HYDRATE":
-      return { ...state, items: action.items };
+      return { ...state, items: action.items, ready: true };
 
     case "ADD_ITEM": {
       const exists = state.items.find((i) => i.productId === action.payload.productId);
@@ -89,8 +65,13 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       return { ...state, items: updated };
     }
 
-    case "CLEAR_CART":
-      return { ...state, items: [] };
+    case "REMOVE_ORDERED":
+      return { ...state, items: state.items.flatMap((item) => {
+        const ordered = action.items.find((line) => line.productId === item.productId);
+        if (!ordered) return [item];
+        if (item.custom || ordered.quantity >= item.quantity) return [];
+        return [withLineTotal({ ...item, quantity: item.quantity - ordered.quantity })];
+      }) };
 
     case "TOGGLE_DRAWER":
       return { ...state, isOpen: !state.isOpen };
@@ -111,10 +92,11 @@ interface CartContextValue {
   isOpen: boolean;
   itemCount: number;
   subtotal: number;
+  ready: boolean;
   addItem: (item: Omit<CartItem, "lineTotal">) => void;
   removeItem: (productId: string) => void;
   updateItem: (productId: string, patch: Partial<Omit<CartItem, "productId" | "lineTotal">>) => void;
-  clearCart: () => void;
+  removeOrderedItems: (items: CartItem[]) => void;
   openDrawer: () => void;
   closeDrawer: () => void;
   toggleDrawer: () => void;
@@ -125,42 +107,49 @@ const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "dreamforge_cart_v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(cartReducer, { items: [], isOpen: false });
+  const [state, dispatch] = useReducer(cartReducer, { items: [], isOpen: false, ready: false });
 
   // Hydrate from localStorage on mount
   useEffect(() => {
+    let items: CartItem[] = [];
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed: CartItem[] = JSON.parse(raw);
-        dispatch({ type: "HYDRATE", items: parsed });
-      }
-    } catch {
-      // Corrupt storage — ignore
-    }
+      const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+      if (Array.isArray(parsed)) items = parsed;
+    } catch { /* An unavailable cart starts empty. */ }
+    dispatch({ type: "HYDRATE", items });
   }, []);
 
   // Persist to localStorage on every change
   useEffect(() => {
+    if (!state.ready) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
     } catch {
       // Storage full or private mode — ignore
     }
-  }, [state.items]);
+  }, [state.items, state.ready]);
 
   const itemCount = state.items.reduce((acc, i) => acc + i.quantity, 0);
-  const subtotal = state.items.reduce((acc, i) => acc + i.lineTotal, 0);
+  const subtotal = state.items.reduce((acc, i) => acc + (cartLinePrice(i) ?? 0), 0);
 
   const value: CartContextValue = {
     items: state.items,
     isOpen: state.isOpen,
     itemCount,
     subtotal,
+    ready: state.ready,
     addItem: (item) => dispatch({ type: "ADD_ITEM", payload: item }),
-    removeItem: (productId) => dispatch({ type: "REMOVE_ITEM", productId }),
+    removeItem: (productId) => {
+      if (state.items.some((item) => item.productId === productId && item.custom?.kind === "model")) {
+        void removeCartFile(productId).catch(console.warn);
+      }
+      dispatch({ type: "REMOVE_ITEM", productId });
+    },
     updateItem: (productId, patch) => dispatch({ type: "UPDATE_ITEM", productId, patch }),
-    clearCart: () => dispatch({ type: "CLEAR_CART" }),
+    removeOrderedItems: (items) => {
+      for (const item of items) if (item.custom?.kind === "model") void removeCartFile(item.productId).catch(console.warn);
+      dispatch({ type: "REMOVE_ORDERED", items });
+    },
     openDrawer: () => dispatch({ type: "OPEN_DRAWER" }),
     closeDrawer: () => dispatch({ type: "CLOSE_DRAWER" }),
     toggleDrawer: () => dispatch({ type: "TOGGLE_DRAWER" }),

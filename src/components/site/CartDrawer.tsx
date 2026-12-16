@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { cartLinePrice, MAX_QUANTITY } from "@/lib/cart";
 import { Arrow } from "./ui";
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -26,12 +27,13 @@ export function CartDrawer() {
     return () => { document.removeEventListener("keydown", onKey); document.documentElement.style.overflow = ""; prev?.focus(); };
   }, [isOpen, closeDrawer]);
 
-  const checkout = () => { closeDrawer(); router.push("/quote?tab=cart"); };
+  const checkout = () => { closeDrawer(); router.push("/cart"); };
+  const hasCustom = items.some((item) => item.custom);
 
   return (
     <>
       <div className={`fixed inset-0 z-[60] bg-black/55 transition-opacity duration-300 ${isOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} onClick={closeDrawer} aria-hidden="true" />
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Your cart" aria-hidden={!isOpen}
+      <div id="shop-cart" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Your cart" aria-hidden={!isOpen}
         className={`glass fixed bottom-3 right-3 top-3 z-[61] flex w-[min(440px,calc(100vw-24px))] flex-col rounded-[28px] outline-none transition-transform duration-500 ease-out ${isOpen ? "translate-x-0" : "translate-x-[calc(100%+24px)]"}`}>
         <div className="flex items-center justify-between px-6 pb-4 pt-5">
           <p className="text-[20px] font-medium">Your cart</p>
@@ -58,9 +60,9 @@ export function CartDrawer() {
                       <div className="flex items-center rounded-full border border-line-strong">
                         <button type="button" className="grid h-9 w-9 place-items-center text-muted hover:text-ink" aria-label={`One fewer ${i.title}`} onClick={() => (i.quantity > 1 ? updateItem(i.productId, { quantity: i.quantity - 1 }) : removeItem(i.productId))}><Minus size={14} /></button>
                         <span className="mono w-6 text-center text-[13px]" aria-live="polite">{i.quantity}</span>
-                        <button type="button" className="grid h-9 w-9 place-items-center text-muted hover:text-ink" aria-label={`One more ${i.title}`} onClick={() => updateItem(i.productId, { quantity: i.quantity + 1 })}><Plus size={14} /></button>
+                        <button type="button" disabled={i.quantity >= MAX_QUANTITY} className="grid h-9 w-9 place-items-center text-muted hover:text-ink disabled:opacity-40" aria-label={`One more ${i.title}`} onClick={() => updateItem(i.productId, { quantity: i.quantity + 1 })}><Plus size={14} /></button>
                       </div>
-                      <span className="mono text-[14px]">{inr(i.lineTotal)}</span>
+                      <span className="mono text-[14px]">{cartLinePrice(i) === null ? "Needs review" : inr(i.lineTotal)}</span>
                     </div>
                   </div>
                   <button type="button" onClick={() => removeItem(i.productId)} className="grid h-9 w-9 place-items-center self-start rounded-full text-faint hover:text-ink" aria-label={`Remove ${i.title}`}><Trash2 size={15} /></button>
@@ -69,11 +71,11 @@ export function CartDrawer() {
             </ul>
             <div className="grid gap-4 border-t border-line px-6 py-5">
               <div className="flex items-baseline justify-between">
-                <span className="text-muted">Subtotal</span>
-                <span className="mono text-[20px] text-ink">{inr(subtotal)}</span>
+                <span className="text-muted">{hasCustom ? "Estimated subtotal" : "Subtotal"}</span>
+                <span className="mono text-[20px] text-ink">{hasCustom && !subtotal ? "After review" : inr(subtotal)}</span>
               </div>
-              <p className="text-[13px] text-faint">Shipping is added at checkout. Free over ₹500.</p>
-              <button type="button" onClick={checkout} className="btn btn-primary w-full">Check out <Arrow /></button>
+              <p className="text-[13px] text-muted">{hasCustom ? "We’ll confirm custom pricing and shipping." : "Shipping is added at checkout. Free over ₹500."}</p>
+              <button type="button" onClick={checkout} className="btn btn-primary w-full">Review cart <Arrow /></button>
             </div>
           </>
         )}

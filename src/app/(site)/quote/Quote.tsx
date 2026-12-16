@@ -1,412 +1,275 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Minus, Plus, RotateCw, Trash2, UploadCloud } from "lucide-react";
-import { ModelViewer3D, type ModelMetrics } from "@/components/ModelViewer3D";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import { AlertTriangle, Minus, Plus, RotateCw, ShoppingBag, Trash2 } from "lucide-react";
+import type { ModelMetrics } from "@/components/ModelViewer3D";
 import { useSlicedQuote } from "@/hooks/useSlicedQuote";
-import { validate3DFile, type ValidationResult } from "@/lib/fileValidator";
-import { EMAIL_RE, PHONE_RE, sendOrder } from "@/lib/orders";
-import { useCart, type FilamentColor } from "@/context/CartContext";
-import { whatsappLink } from "@/content/site";
+import { ALLOWED_EXTENSIONS, validate3DFile } from "@/lib/fileValidator";
+import { MAX_CART_LINES, MAX_QUANTITY, type CartItem, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
+import { saveCartFile } from "@/lib/cartFiles";
+import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
 import { Arrow } from "@/components/site/ui";
 
-type Mode = "upload" | "custom_design" | "cart";
+const ModelViewer3D = dynamic(() => import("@/components/ModelViewer3D").then((module) => module.ModelViewer3D), {
+  loading: () => <div className="grid h-72 place-items-center rounded-2xl border border-line bg-surface text-sm text-muted" role="status">Loading preview…</div>,
+});
 
 const COLOURS: { id: FilamentColor; label: string; swatch: string }[] = [
-  { id: "black", label: "Black", swatch: "#141414" },
+  { id: "black", label: "Black", swatch: "#26272b" },
   { id: "white", label: "White", swatch: "#f3f3f1" },
-  { id: "grey", label: "Grey", swatch: "#66666d" },
-  { id: "special", label: "Custom", swatch: "conic-gradient(#ff5b1f, #ffd23f, #3fd1ff, #b5ff3f, #ff5b1f)" },
+  { id: "grey", label: "Grey", swatch: "#787c86" },
+  { id: "special", label: "Custom", swatch: "conic-gradient(#ff5b1f, #ffd23f, #4dbea7, #5e69dc, #ff5b1f)" },
 ];
-const INFILLS = [15, 20, 50, 100];
+const INFILLS = [{ value: 15, label: "Light" }, { value: 20, label: "Everyday" }, { value: 50, label: "Dense" }, { value: 100, label: "Solid" }];
 const LAYERS = [
+  { value: "0.28mm", label: "Draft", note: "0.28 mm", mult: 0.85 },
   { value: "0.20mm", label: "Standard", note: "0.20 mm", mult: 1 },
   { value: "0.12mm", label: "Fine", note: "0.12 mm", mult: 1.25 },
-  { value: "0.28mm", label: "Draft", note: "0.28 mm", mult: 0.85 },
-];
+] as const;
 const FINISHES = [
   { value: "Standard Raw Print", label: "Raw", note: "Supports removed", fee: 0 },
   { value: "Hand-Sanded & Smoothed", label: "Sanded", note: "+ ₹90", fee: 90 },
   { value: "Primer Coated & Ready to Paint", label: "Primed", note: "+ ₹160", fee: 160 },
 ];
-const USES = ["Prototype or fit-check", "Functional part", "Enclosure or mount", "Gift or decor", "Figure or collectible", "Other"];
 
-// The browser estimate, used until the slicer answers or when it cannot (kept from the old order form).
-function browserEstimate(volumeCm3: number | undefined, infill: number, layer: string, finish: string, colour: FilamentColor, qty: number) {
-  const vol = volumeCm3 || 32;
-  const frac = (infill / 100) * 0.84 + 0.16;
-  const grams = Math.max(6, Math.round(vol * 1.24 * frac));
-  const mult = LAYERS.find((l) => l.value === layer)?.mult ?? 1;
-  const hours = Math.max(1, (vol * frac * mult) / 14);
-  const fee = FINISHES.find((f) => f.value === finish)?.fee ?? 0;
+function browserEstimate(volume: number, infill: number, layer: LayerHeight, finish: string, colour: FilamentColor) {
+  const fraction = (infill / 100) * 0.84 + 0.16;
+  const grams = Math.max(6, Math.round(volume * 1.24 * fraction));
+  const mult = LAYERS.find((option) => option.value === layer)?.mult ?? 1;
+  const hours = Math.max(1, (volume * fraction * mult) / 14);
+  const fee = FINISHES.find((option) => option.value === finish)?.fee ?? 0;
   const unit = Math.round((grams * 6.5 + hours * 25 + 75 + fee + (colour === "special" ? 60 : 0)) * mult);
-  const subtotal = unit * qty;
-  const shipping = subtotal > 1200 ? 0 : 79;
-  return { grams, hours: Math.round(hours * 10) / 10, unit, subtotal, shipping, total: subtotal + shipping };
+  return { grams, printTime: `~${Math.round(hours * 10) / 10} h`, unit };
 }
 
-type Errors = Partial<Record<"file" | "brief" | "name" | "phone" | "email" | "street" | "pincode" | "cart", string>>;
-
 export function Quote() {
-  const params = useSearchParams();
-  const [mode, setMode] = useState<Mode>(params.get("tab") === "cart" ? "cart" : params.get("tab") === "design" ? "custom_design" : "upload");
-  const { items, subtotal: cartSubtotal, clearCart } = useCart();
+  const initialMode = useSearchParams().get("tab") === "design" ? "design" : "upload";
+  return <Configurator key={initialMode} initialMode={initialMode} />;
+}
 
+function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
+  const router = useRouter();
+  const { addItem, items, ready } = useCart();
+  const [mode, setMode] = useState(initialMode);
   const [file, setFile] = useState<File | null>(null);
-  const [check, setCheck] = useState<ValidationResult | null>(null);
+  const [fileError, setFileError] = useState("");
   const [metrics, setMetrics] = useState<ModelMetrics | null>(null);
   const [drag, setDrag] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-
+  const uploadControl = useRef<HTMLButtonElement>(null);
   const [colour, setColour] = useState<FilamentColor>("black");
   const [colourNote, setColourNote] = useState("");
   const [infill, setInfill] = useState(20);
-  const [layer, setLayer] = useState("0.20mm");
+  const [layer, setLayer] = useState<LayerHeight>("0.20mm");
   const [finish, setFinish] = useState(FINISHES[0].value);
   const [qty, setQty] = useState(1);
-
-  const [errors, setErrors] = useState<Errors>({});
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => { const t = params.get("tab"); if (t === "cart") setMode("cart"); }, [params]);
-
-  const pick = (f: File) => {
-    const r = validate3DFile(f);
-    setCheck(r); setMetrics(null);
-    setFile(r.valid ? f : null);
-    setErrors((e) => ({ ...e, file: r.valid ? undefined : r.error }));
-  };
-  const clearFile = () => { setFile(null); setCheck(null); setMetrics(null); if (fileInput.current) fileInput.current.value = ""; };
-
-  const sliced = useSlicedQuote(file, { infill, layer_height: layer, filament_color: colour, finish, quantity: qty }, mode === "upload");
-  const estimate = browserEstimate(metrics?.volumeCm3, infill, layer, finish, colour, qty);
+  const [brief, setBrief] = useState("");
+  const [size, setSize] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [cartError, setCartError] = useState("");
+  const addingRef = useRef(false);
+  const upload = mode === "upload";
+  const check = file ? validate3DFile(file) : null;
+  const big = metrics && Math.max(metrics.dimX, metrics.dimY, metrics.dimZ) > 250;
+  const sliced = useSlicedQuote(file, { infill, layer_height: layer, filament_color: colour, finish, quantity: qty }, upload);
   const price = sliced.result
-    ? { grams: sliced.result.metrics.filament_grams, hours: sliced.result.metrics.print_time_hours, unit: sliced.result.pricing.unit_price, subtotal: sliced.result.pricing.subtotal, shipping: sliced.result.pricing.shipping, total: sliced.result.pricing.total }
-    : estimate;
-  const manual = !!file && !check?.isSTL;
-  const big = !!metrics && Math.max(metrics.dimX, metrics.dimY, metrics.dimZ) > 250;
-  const cartShipping = cartSubtotal > 500 || cartSubtotal === 0 ? 0 : 79;
-  const colourLabel = colour === "special" ? `Custom${colourNote ? `: ${colourNote}` : ""}` : COLOURS.find((c) => c.id === colour)!.label;
-  const finishLabel = FINISHES.find((f) => f.value === finish)!.label;
-  const layerLabel = LAYERS.find((l) => l.value === layer)!.label;
+    ? { grams: sliced.result.metrics.filament_grams, printTime: sliced.result.metrics.print_time_formatted, unit: sliced.result.pricing.unit_price }
+    : metrics?.volumeCm3 === undefined ? null : browserEstimate(metrics.volumeCm3, infill, layer, finish, colour);
+  const manual = !!file && (!check?.isSTL || !!big);
+  const showEstimate = upload && !manual && price;
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const v = (k: string) => String(f.get(k) ?? "").trim();
-    const next: Errors = {};
-    if (mode === "upload" && !file) next.file = "Please upload a model first.";
-    if (mode === "custom_design" && v("brief").length < 20) next.brief = "Tell us a little more: what it is, its rough size and what it is for.";
-    if (mode === "cart" && items.length === 0) next.cart = "Your cart is empty.";
-    if (v("name").length < 2) next.name = "Please enter your name.";
-    if (!PHONE_RE.test(v("phone"))) next.phone = "Please enter a phone number we can reach you on.";
-    if (v("email") && !EMAIL_RE.test(v("email"))) next.email = "That doesn't look like an email address.";
-    if (v("street").length < 5) next.street = "Please enter the delivery address.";
-    if (!/^\d{6}$/.test(v("pincode"))) next.pincode = "Please enter a 6-digit PIN code.";
-    setErrors(next);
-    if (Object.keys(next).length) {
-      const first = Object.keys(next)[0];
-      (formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`) ?? document.getElementById(`${first}-error`))?.focus();
-      document.getElementById(`${first}-error`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-      return;
-    }
-
-    const address = `${v("street")}, ${v("city")} - PIN ${v("pincode")}`;
-    const source = mode === "upload" ? (sliced.result ? `Quote source: slicer (${sliced.result.pricing.policy_version})` : "Quote source: browser estimate, needs review") : "";
-    const notes = [v("use") && `Use: ${v("use")}`, v("deadline") && `Needed by: ${v("deadline")}`, v("notes"), manual && "Manual review: non-STL file", big && "Manual review: longest side over 250 mm", source].filter(Boolean).join("\n");
-
-    let description = "", quoted: number | null = null, summary: Record<string, unknown> = {};
-    if (mode === "upload") {
-      description = `${check?.sanitizedName} (PLA, ${colourLabel}, ${layer}, ${infill}% infill, ${finishLabel}) × ${qty}`;
-      quoted = manual ? null : price.total;
-      summary = { file: check?.sanitizedName, size: check?.sizeFormatted, colour: colourLabel, infill: `${infill}%`, layer, finish, quantity: qty, estimate: manual ? "manual review" : inr(price.total) };
-    } else if (mode === "custom_design") {
-      description = `Custom design: ${v("brief").slice(0, 120)}`;
-      summary = { brief: v("brief"), size: v("size") || "—", colour: colourLabel, quantity: qty };
-    } else {
-      description = items.map((i) => `${i.quantity}× ${i.title} (${i.filamentColor}, ${i.postFinish}) ${inr(i.lineTotal)}`).join("\n");
-      quoted = cartSubtotal + cartShipping;
-      summary = { items: description, total: inr(quoted) };
-    }
-
-    setState("sending");
-    const ok = await sendOrder(
-      {
-        customer_name: v("name"), customer_phone: v("phone"), customer_email: v("email") || null, delivery_address: address,
-        order_mode: mode, type: "website_order", item_description: description, quoted_price: quoted,
-        notes: [mode === "custom_design" ? `Brief: ${v("brief")}\nSize: ${v("size") || "—"}` : "", notes].filter(Boolean).join("\n"),
-        filament_grams: mode === "upload" && !manual ? price.grams * (sliced.result ? 1 : qty) : 0,
-        print_hours: mode === "upload" && !manual ? price.hours * (sliced.result ? 1 : qty) : 0,
-      },
-      { ...summary, customer: v("name"), phone: v("phone"), address, notes },
-      mode === "cart" ? "Shop order" : mode === "upload" ? `3D print [PLA, ${colourLabel}]` : "Custom design request",
-    );
-    if (ok && mode === "cart") clearCart();
-    setState(ok ? "sent" : "failed");
-  };
-
-  if (state === "sent") {
-    return (
-      <div className="card mx-auto grid max-w-[720px] gap-5 p-8 sm:p-12" role="status">
-        <CheckCircle2 className="text-ember" size={36} strokeWidth={1.5} />
-        <p className="h2">Received. We'll confirm the price.</p>
-        <p className="body">We review every model for printability before anything is printed. You'll hear from us on WhatsApp or by phone with the confirmed price and a delivery date; nothing is charged before you agree.</p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link href="/shop" className="btn btn-ghost">Back to the shop</Link>
-          <button type="button" className="btn btn-ghost" onClick={() => { setState("idle"); clearFile(); }}>Quote another model</button>
-        </div>
-      </div>
-    );
+  function pick(selected: File) {
+    const validation = validate3DFile(selected);
+    setFileError(validation.error ?? "");
+    if (!validation.valid) return;
+    setMetrics(null);
+    setCartError("");
+    setFile(selected);
   }
 
-  const err = (k: keyof Errors) => errors[k] && <p id={`${k}-error`} tabIndex={-1} className="error">{errors[k]}</p>;
-  const aria = (k: keyof Errors) => ({ "aria-invalid": !!errors[k] || undefined, "aria-describedby": errors[k] ? `${k}-error` : undefined });
+  async function addToCart() {
+    if (addingRef.current || !ready) return;
+    if (items.length >= MAX_CART_LINES) { setCartError(`Your cart can hold up to ${MAX_CART_LINES} items per order.`); return; }
+    if (upload && (!file || !check)) { setFileError("Choose a model before adding it to your cart."); uploadControl.current?.focus(); return; }
+    if (!upload && brief.trim().length < 20) { setCartError("Describe what you want us to make in at least 20 characters."); document.getElementById("brief")?.focus(); return; }
 
-  const waText = mode === "cart"
-    ? `Hi DreamForge, I'd like to order:\n${items.map((i) => `${i.quantity}× ${i.title}`).join("\n")}`
-    : mode === "upload" ? `Hi DreamForge, I'd like a 3D print quote for ${check?.sanitizedName ?? "my model"} (${colourLabel}, ${infill}% infill, ${layerLabel}, ${finishLabel}, qty ${qty}).`
-    : "Hi DreamForge, I'd like a custom 3D design.";
+    addingRef.current = true;
+    setAdding(true);
+    setCartError("");
+    try {
+      const id = crypto.randomUUID();
+      let custom: CustomPrint;
+      if (upload && file && check) {
+        await saveCartFile(id, file);
+        const estimateUnit = showEstimate ? showEstimate.unit : null;
+        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, source: estimateUnit === null ? "review" : sliced.result ? "slicer" : "browser" };
+      } else {
+        custom = { kind: "design", brief: brief.trim(), size: size.trim() };
+      }
+      const item: Omit<CartItem, "lineTotal"> = {
+        productId: id, title: custom.kind === "model" ? custom.filename : "Custom design",
+        image: null, category: "Custom printing", basePrice: 0, dimensions: null, quantity: qty,
+        filamentColor: colour, specialColorNote: colourNote.trim(), layerHeight: layer, postFinish: finish, custom,
+      };
+      addItem(item);
+      router.push("/cart");
+    } catch {
+      setCartError("We couldn’t save the model in this browser. Free up some storage and try again.");
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
+  }
 
   return (
     <>
-      <div className="glass mb-12 flex w-full max-w-[560px] gap-1 rounded-full p-1.5" role="tablist" aria-label="What do you want to order?">
-        {([["upload", "Upload a model"], ["custom_design", "Describe an idea"], ["cart", `Shop cart${items.length ? ` (${items.length})` : ""}`]] as const).map(([m, label]) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setErrors({}); }}
-            className={`h-11 flex-1 whitespace-nowrap rounded-full px-3 text-[14px] transition-colors sm:text-[15px] ${mode === m ? "bg-ink text-ground" : "text-muted hover:text-ink"}`}>
+      <div className="mb-9 flex w-full max-w-[440px] gap-1 rounded-full border border-line-strong bg-surface p-1.5 lg:mb-12" role="group" aria-label="Quote type">
+        {([["upload", "Upload a model"], ["design", "Describe an idea"]] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={mode === value} disabled={adding} onClick={() => { setMode(value); setCartError(""); }}
+            className={`min-h-11 flex-1 rounded-full px-2 text-[14px] transition-colors sm:text-[15px] ${mode === value ? "bg-ink text-ground" : "text-muted hover:text-ink"}`}>
             {label}
           </button>
         ))}
       </div>
 
-      <form ref={formRef} onSubmit={submit} noValidate className="grid gap-12 lg:grid-cols-12">
-        <div className="grid content-start gap-14 lg:col-span-7">
-          {mode === "upload" && (
-            <>
-              <Step n="01" title="Upload your model">
-                {!file ? (
-                  <div
-                    onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-                    onDrop={(e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); }}
-                    className={`relative grid place-items-center gap-4 rounded-[22px] border border-dashed px-6 py-14 text-center transition-colors ${drag ? "border-ember bg-ember-soft" : "border-line-strong bg-surface/50 hover:border-[rgb(242_237_230/0.35)]"}`}>
-                    <span className="grid h-14 w-14 place-items-center rounded-full bg-raised text-ember"><UploadCloud size={24} strokeWidth={1.5} /></span>
-                    <p className="text-[18px] text-ink">Drop a file here, or <button type="button" onClick={() => fileInput.current?.click()} className="link text-ember" aria-describedby="file-formats">choose one</button></p>
-                    <p id="file-formats" className="text-[14px] text-muted">STL gets an instant price. 3MF, OBJ and STEP are priced after review. Up to 50 MB.</p>
-                    <input ref={fileInput} name="file" type="file" accept=".stl,.3mf,.obj,.step,.stp" className="sr-only" tabIndex={-1} onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
-                  </div>
-                ) : (
-                  <div className="grid gap-4">
-                    <ModelViewer3D file={file} infillPercent={infill} filamentColor={colour} onMetricsComputed={setMetrics} />
-                    <div className="flex items-center justify-between gap-4 rounded-[16px] border border-line px-4 py-3">
-                      <span className="min-w-0"><span className="mono block truncate text-[13px] text-ink">{check?.sanitizedName}</span><span className="text-[13px] text-faint">{check?.formatLabel} · {check?.sizeFormatted}</span></span>
-                      <button type="button" onClick={clearFile} className="btn btn-ghost btn-sm"><Trash2 size={14} /> Remove</button>
-                    </div>
-                    {(manual || big) && (
-                      <p className="flex gap-3 rounded-[16px] border border-ember/30 bg-ember-soft p-4 text-[14px] text-ink"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-ember" />
-                        {manual ? "This format is priced by hand: we open it in CAD, check it and send you a confirmed price." : "This is a large model. We'll check whether it prints in one piece or needs splitting, and confirm the price."}
-                      </p>
-                    )}
-                  </div>
-                )}
-                {err("file")}
-              </Step>
-
-              <Step n="02" title="Choose the print">
-                <Colours colour={colour} setColour={setColour} note={colourNote} setNote={setColourNote} />
-                <Choice legend="Infill" hint="How solid the inside is. 20% suits most parts; 100% for strength.">
-                  {INFILLS.map((x) => <Opt key={x} on={infill === x} onClick={() => setInfill(x)}>{x}%</Opt>)}
-                </Choice>
-                <Choice legend="Layer height">
-                  {LAYERS.map((l) => <Opt key={l.value} on={layer === l.value} onClick={() => setLayer(l.value)}><span>{l.label}</span><span className="text-[12px] text-faint">{l.note}</span></Opt>)}
-                </Choice>
-                <Choice legend="Finish">
-                  {FINISHES.map((f) => <Opt key={f.value} on={finish === f.value} onClick={() => setFinish(f.value)}><span>{f.label}</span><span className="text-[12px] text-faint">{f.note}</span></Opt>)}
-                </Choice>
-                <Qty qty={qty} setQty={setQty} />
-              </Step>
-            </>
-          )}
-
-          {mode === "custom_design" && (
-            <Step n="01" title="Describe what you need">
-              <div className="field"><label htmlFor="brief">What should we design and print?</label>
-                <textarea id="brief" name="brief" className="input" placeholder="A wall mount for a router, a nameplate for a desk, a replacement knob..." {...aria("brief")} />{err("brief")}</div>
-              <div className="field"><label htmlFor="size">Rough size <span className="text-faint">(optional)</span></label><input id="size" name="size" className="input" placeholder="About 12 × 8 × 4 cm" /></div>
-              <Colours colour={colour} setColour={setColour} note={colourNote} setNote={setColourNote} />
-              <Qty qty={qty} setQty={setQty} />
-              <p className="text-[14px] text-muted">Design time is quoted separately from printing. Send photos or sketches on WhatsApp once we reply.</p>
-            </Step>
-          )}
-
-          {mode === "cart" && (
-            <Step n="01" title="Your cart">
-              {items.length === 0 ? (
-                <div className="grid justify-items-start gap-4 rounded-[22px] border border-line p-6">
-                  <p className="text-muted">Your cart is empty.</p>
-                  <Link href="/shop" className="btn btn-ghost">Browse the shop</Link>
-                </div>
+      <div className="quote-columns grid gap-12">
+        <div className="grid min-w-0 content-start gap-12 lg:gap-14">
+          {upload ? (
+            <Step n="01" title="Upload your model">
+              <input ref={fileInput} type="file" accept={ALLOWED_EXTENSIONS.join(",")} hidden onChange={(event) => {
+                const selected = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (selected) pick(selected);
+              }} />
+              {!file ? (
+                <button ref={uploadControl} type="button" onClick={() => fileInput.current?.click()}
+                  aria-label="Choose a model file" aria-describedby={fileError ? "file-formats file-error" : "file-formats"}
+                  onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setDrag(true); }}
+                  onDragLeave={() => setDrag(false)}
+                  onDrop={(event) => { event.preventDefault(); setDrag(false); if (event.dataTransfer.files[0]) pick(event.dataTransfer.files[0]); }}
+                  className="quote-dropzone relative isolate grid min-h-[200px] w-full cursor-pointer place-content-center justify-items-center gap-3 overflow-hidden rounded-[22px] border border-dashed px-6 py-10 text-center transition-colors sm:min-h-[252px] sm:px-8 sm:py-14"
+                  data-dragging={drag}>
+                  <span className="pointer-events-none text-[18px] font-medium text-ink">
+                    {drag ? "Release to load the model" : <>Drop a file here, or <span className="text-ember">choose one</span></>}
+                  </span>
+                  <span id="file-formats" className="pointer-events-none max-w-[58ch] text-sm leading-relaxed text-muted">STL gets an instant price. 3MF, OBJ and STEP are priced after review. Up to 50 MB.</span>
+                  <svg aria-hidden="true" viewBox="0 0 200 100" className="pointer-events-none absolute bottom-3 right-5 -z-10 hidden w-[23%] max-w-[156px] -rotate-12 text-ember opacity-30 sm:block" fill="currentColor">
+                    <path d="M3 10 49 24l26 18 13-8 2-19 10 10 10-10 2 19 13 8 26-18L197 10l-25 38-22-3-8 23-20-8-22 29-22-29-20 8-8-23-22 3Z" fillOpacity=".17" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+                    <path d="m3 10 44 21 28 20 25 27 25-27 28-20 44-21M75 42l25 13 25-13" fill="none" stroke="currentColor" strokeWidth=".8"/>
+                  </svg>
+                </button>
               ) : (
-                <ul className="rows">
-                  {items.map((i) => (
-                    <li key={i.productId} className="flex items-center gap-4 py-4">
-                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[12px] bg-surface">{i.image && <img src={i.image} alt="" className="h-full w-full object-cover" />}</div>
-                      <span className="grid flex-1 gap-0.5"><span className="text-ink">{i.title}</span><span className="text-[13px] text-muted">{i.quantity} × · {i.filamentColor} · {i.postFinish.replace("Standard Raw Print", "Raw")}</span></span>
-                      <span className="mono text-[14px]">{inr(i.lineTotal)}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="grid gap-3">
+                  <ModelViewer3D file={file} infillPercent={infill} filamentColor={colour} onMetricsComputed={setMetrics} />
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+                    <span className="text-[13px] text-muted">{check?.formatLabel} · {check?.sizeFormatted}</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={adding} onClick={() => fileInput.current?.click()} className="btn btn-ghost btn-sm">Replace</button>
+                      <button type="button" disabled={adding} onClick={() => { setFile(null); setMetrics(null); setFileError(""); requestAnimationFrame(() => uploadControl.current?.focus()); }} className="btn btn-ghost btn-sm"><Trash2 size={14} /> Remove</button>
+                    </div>
+                  </div>
+                  {manual && <p className="flex gap-3 rounded-xl border border-ember/30 bg-ember-soft p-4 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-ember" />{big ? "This model is over 250 mm. We’ll check whether it needs to be split before confirming the price." : "We’ll review this file and confirm the price after you place the order."}</p>}
+                </div>
               )}
-              {err("cart")}
+              {fileError && <p id="file-error" className="error" role="alert">{fileError}</p>}
+            </Step>
+          ) : (
+            <Step n="01" title="Describe what you need">
+              <div className="field"><label htmlFor="brief">What should we design and print?</label><textarea id="brief" className="input" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="A wall mount for a router, a nameplate, a replacement knob…" /></div>
+              <div className="field"><label htmlFor="size">Rough size <span className="text-muted">(optional)</span></label><input id="size" className="input" maxLength={150} value={size} onChange={(event) => setSize(event.target.value)} placeholder="About 12 × 8 × 4 cm" /></div>
             </Step>
           )}
 
-          <Step n={mode === "upload" ? "03" : "02"} title="Where should it go?">
-            <div className="grid gap-6 sm:grid-cols-2">
-              <F id="name" label="Your name" auto="name" aria={aria} err={err} />
-              <F id="phone" label="Phone or WhatsApp" type="tel" auto="tel" aria={aria} err={err} />
-              <F id="email" label="Email" optional type="email" auto="email" aria={aria} err={err} />
-              <F id="pincode" label="PIN code" auto="postal-code" inputMode="numeric" aria={aria} err={err} />
-            </div>
-            <F id="street" label="Street address" auto="street-address" aria={aria} err={err} />
-            <F id="city" label="City and state" optional auto="address-level2" aria={aria} err={err} />
-            {mode !== "cart" && (
-              <div className="grid gap-6 sm:grid-cols-2">
-                <div className="field"><label htmlFor="use">What is it for?</label>
-                  <select id="use" name="use" className="input" defaultValue="">{["", ...USES].map((u) => <option key={u} value={u}>{u || "Choose one"}</option>)}</select></div>
-                <F id="deadline" label="Needed by" optional aria={aria} err={err} placeholder="e.g. 20 December" />
+          <Step n="02" title="Choose the print">
+            <div className="quote-settings divide-y divide-line rounded-[20px] border border-line-strong bg-surface px-4 sm:px-5">
+              <SettingsGroup title="Colour" detail="PLA" count={4}
+                extra={colour === "special" && <input className="input !min-h-10 !py-1.5" maxLength={140} value={colourNote} onChange={(event) => setColourNote(event.target.value)} placeholder="Which colour?" aria-label="Custom filament colour" />}>
+                {COLOURS.map((option) => <Option key={option.id} name="quote-filament" value={option.id} selected={colour === option.id} onChange={() => setColour(option.id)}>
+                  <span aria-hidden="true" className="quote-setting-swatch" style={{ background: option.swatch }} />{option.label}
+                </Option>)}
+              </SettingsGroup>
+              {upload && (
+                <>
+                  <SettingsGroup title="Infill" count={4}>
+                    {INFILLS.map((option) => <Option key={option.value} name="quote-infill" value={option.value} selected={infill === option.value} onChange={() => setInfill(option.value)}>
+                      <span className="mono">{option.value}%</span><span className="sr-only"> {option.label}</span>
+                    </Option>)}
+                  </SettingsGroup>
+                  <SettingsGroup title="Layer height">
+                    {LAYERS.map((option) => <Option key={option.value} name="quote-layer" value={option.value} selected={layer === option.value} onChange={() => setLayer(option.value)}>
+                      <span>{option.label}</span><span className="quote-setting-detail mono">{option.note}</span>
+                    </Option>)}
+                  </SettingsGroup>
+                  <SettingsGroup title="Finish">
+                    {FINISHES.map((option) => <Option key={option.value} name="quote-finish" value={option.value} selected={finish === option.value} onChange={() => setFinish(option.value)}>
+                      <span>{option.label}</span><span className="quote-setting-detail">{option.note}</span>
+                    </Option>)}
+                  </SettingsGroup>
+                </>
+              )}
+              <div className="quote-settings-row quote-quantity-row">
+                <span className="quote-settings-label" id="quote-quantity">Quantity</span>
+                <div className="flex w-fit items-center rounded-xl border border-line-strong bg-ground" role="group" aria-labelledby="quote-quantity">
+                  <button type="button" disabled={qty === 1} className="grid h-10 w-10 place-items-center text-muted hover:text-ink disabled:opacity-40" onClick={() => setQty(qty - 1)} aria-label="One fewer copy"><Minus size={14} /></button>
+                  <span className="mono w-8 text-center text-sm" aria-live="polite">{qty}</span>
+                  <button type="button" disabled={qty === MAX_QUANTITY} className="grid h-10 w-10 place-items-center text-muted hover:text-ink disabled:opacity-40" onClick={() => setQty(qty + 1)} aria-label="One more copy"><Plus size={14} /></button>
+                </div>
               </div>
-            )}
-            <div className="field"><label htmlFor="notes">Notes <span className="text-faint">(optional)</span></label><textarea id="notes" name="notes" className="input !min-h-[100px]" placeholder="Tolerances, orientation, anything we should know." /></div>
+            </div>
+            {file?.name.toLowerCase().endsWith(".3mf") && <p className="text-xs text-muted">The preview shows embedded colours. We’ll confirm filament choices with you.</p>}
           </Step>
         </div>
 
-        {/* the estimate */}
-        <aside className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start">
-          <div className="card grid gap-6 p-6 sm:p-8">
-            <div className="flex items-center justify-between">
-              <p className="mono text-[11px] uppercase tracking-[0.08em] text-faint">{mode === "cart" ? "Order summary" : "Estimate"}</p>
-              {mode === "upload" && file && !manual && (
-                <span className={`mono rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.06em] ${sliced.result ? "bg-[rgb(70_200_120/0.13)] text-[#7fdca3]" : "bg-fg/[0.06] text-muted"}`}>
-                  {sliced.loading ? "Slicing…" : sliced.result ? "Sliced" : "Browser estimate"}
-                </span>
-              )}
+        <aside aria-label="Print summary" className="quote-estimate min-w-0 lg:sticky lg:top-28 lg:self-start">
+          <div className="grid gap-6 rounded-[22px] border border-line-strong bg-surface p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="h3">{upload ? "Estimate" : "Design request"}</h2>
+              {file && upload && !manual && (sliced.loading || showEstimate) && <span className="rounded-full border border-line-strong px-2.5 py-1 text-xs text-muted">{sliced.loading ? "Slicing…" : sliced.result ? "Sliced estimate" : "Browser estimate"}</span>}
             </div>
-
-            {mode === "upload" && (
-              !file ? <p className="text-muted">Upload an STL to see the price, print time and material.</p>
-              : manual ? <p className="text-ink">Priced by hand after review. You'll get the confirmed price on WhatsApp.</p>
-              : (
-                <>
-                  <dl className="grid gap-3 text-[15px]">
-                    <Row k="Material" v={`PLA, ${colourLabel}`} />
-                    <Row k="Settings" v={`${infill}% · ${layerLabel} · ${finishLabel}`} />
-                    <Row k="Filament" v={sliced.loading ? "…" : `${price.grams} g`} />
-                    <Row k="Print time" v={sliced.loading ? "…" : sliced.result?.metrics.print_time_formatted ?? `~${price.hours} h`} />
-                    <Row k={`Price × ${qty}`} v={sliced.loading ? "…" : inr(price.subtotal)} />
-                    <Row k="Shipping" v={sliced.loading ? "…" : price.shipping ? inr(price.shipping) : "Free"} />
-                  </dl>
-                  <div className="flex items-baseline justify-between border-t border-line pt-5">
-                    <span className="text-muted">Estimated total</span>
-                    <span className={`mono text-[34px] leading-none text-ink transition-opacity ${sliced.loading ? "opacity-40" : ""}`}>{inr(price.total)}</span>
-                  </div>
-                  {sliced.error && (
-                    <p className="flex items-start justify-between gap-3 text-[13px] text-muted">{sliced.error}
-                      <button type="button" onClick={sliced.retry} className="flex shrink-0 items-center gap-1.5 text-ember"><RotateCw size={13} /> Retry</button></p>
-                  )}
-                </>
-              )
+            {showEstimate && !sliced.loading ? (
+              <>
+                <div><p className="mono text-3xl text-ink">{inr(showEstimate.unit * qty)}</p><p className="text-sm text-muted">{qty} {qty === 1 ? "copy" : "copies"} · Shipping calculated at checkout</p></div>
+                <dl className="grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+                  <div><dt className="text-muted">Filament</dt><dd>{showEstimate.grams} g</dd></div>
+                  <div><dt className="text-muted">Print time</dt><dd>{showEstimate.printTime}</dd></div>
+                </dl>
+              </>
+            ) : (
+              <p className="text-muted">{!upload ? "We’ll review your brief and confirm design and printing costs." : !file ? "Upload an STL to see the price, print time and material." : sliced.loading && !manual ? "Calculating material and print time…" : "We’ll confirm the price after reviewing your model."}</p>
             )}
-            {mode === "custom_design" && <p className="text-muted">Design and printing are quoted together once we understand the part. Most replies include a first price range.</p>}
-            {mode === "cart" && (
-              <dl className="grid gap-3 text-[15px]">
-                <Row k="Items" v={String(items.reduce((a, i) => a + i.quantity, 0))} />
-                <Row k="Subtotal" v={inr(cartSubtotal)} />
-                <Row k="Shipping" v={cartShipping ? inr(cartShipping) : "Free"} />
-                <div className="flex items-baseline justify-between border-t border-line pt-5">
-                  <dt className="text-muted">Total</dt><dd className="mono text-[34px] leading-none">{inr(cartSubtotal + cartShipping)}</dd>
-                </div>
-              </dl>
-            )}
-
-            <p className="rounded-[14px] bg-fg/[0.03] p-4 text-[13px] leading-relaxed text-muted">
-              <span className="text-ink">Preliminary.</span> We confirm the final price after checking the model. Nothing is charged before you agree; payment is arranged when we confirm.
-            </p>
-
-            {state === "failed" && (
-              <p className="text-[14px] text-ink" role="alert">That didn't send. <a className="link text-ember" href={whatsappLink(waText)} target="_blank" rel="noopener noreferrer">Send the same request on WhatsApp</a>.</p>
-            )}
-            <button type="submit" className="btn btn-primary w-full" disabled={state === "sending"}>
-              {state === "sending" ? "Sending…" : <>{mode === "cart" ? "Place the order" : "Request this print"} <Arrow /></>}
-            </button>
-            <a href={whatsappLink(waText)} target="_blank" rel="noopener noreferrer" className="link mx-auto text-[14px] text-muted hover:text-ink">Or ask on WhatsApp</a>
+            {upload && !manual && sliced.error && <p className="flex items-start justify-between gap-3 border-t border-line pt-3 text-xs text-muted">{sliced.error}<button type="button" onClick={sliced.retry} className="flex shrink-0 items-center gap-1 text-ember"><RotateCw size={13} /> Retry</button></p>}
+            {upload && <p className="rounded-xl bg-fg/[0.035] p-4 text-sm leading-relaxed text-muted"><strong className="font-medium text-ink">Preliminary.</strong> We confirm the final price after checking the model. Nothing is charged before you agree. Payment is arranged when we confirm.</p>}
+            {cartError && <p role="alert" className="error">{cartError}</p>}
+            <button type="button" onClick={addToCart} disabled={adding || !ready || (upload && sliced.loading && !manual)} className="btn btn-primary w-full"><ShoppingBag size={17} /> {adding ? "Saving…" : "Add to cart"} <Arrow /></button>
+            <p className="text-center text-xs text-muted">You’ll enter your delivery details in the cart.</p>
           </div>
         </aside>
-      </form>
+      </div>
     </>
   );
 }
 
 function Step({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-7" aria-label={title}>
-      <h2 className="flex items-baseline gap-4"><span className="mono text-[13px] text-ember">{n}</span><span className="h3 !text-[26px]">{title}</span></h2>
-      {children}
-    </section>
-  );
+  return <section className="quote-step grid min-w-0" aria-label={title}><h2 className="quote-step-title flex items-center gap-3"><span className="mono text-[12px] text-ember">{n}</span><span className="font-semibold tracking-tight [font-size:clamp(21px,2vw,26px)]">{title}</span></h2>{children}</section>;
 }
-function Choice({ legend, hint, children }: { legend: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-3 text-[14px] font-medium">{legend}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&:has(>:nth-child(3):last-child)]:sm:grid-cols-3">{children}</div>
-      {hint && <p className="text-[13px] text-faint">{hint}</p>}
-    </fieldset>
-  );
-}
-function Opt({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" aria-pressed={on} onClick={onClick} className="option flex-col !gap-0.5 py-2.5">{children}</button>;
-}
-function Colours({ colour, setColour, note, setNote }: { colour: FilamentColor; setColour: (c: FilamentColor) => void; note: string; setNote: (s: string) => void }) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-3 text-[14px] font-medium">Colour <span className="font-normal text-faint">PLA</span></legend>
-      <div className="grid grid-cols-4 gap-2">
-        {COLOURS.map((c) => (
-          <button key={c.id} type="button" aria-pressed={colour === c.id} onClick={() => setColour(c.id)} className="option flex-col !gap-2 py-3">
-            <span className="h-6 w-6 rounded-full border border-fg/20" style={{ background: c.swatch }} /><span className="text-[13px]">{c.label}</span>
-          </button>
-        ))}
-      </div>
-      {colour === "special" && <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Which colour? We confirm availability (+ ₹60)" aria-label="Custom colour" />}
-    </fieldset>
-  );
-}
-function Qty({ qty, setQty }: { qty: number; setQty: (f: (q: number) => number) => void }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-[14px] font-medium">Quantity</span>
-      <div className="flex items-center rounded-full border border-line-strong">
-        <button type="button" className="grid h-11 w-11 place-items-center text-muted hover:text-ink" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="One fewer"><Minus size={15} /></button>
-        <span className="mono w-10 text-center" aria-live="polite">{qty}</span>
-        <button type="button" className="grid h-11 w-11 place-items-center text-muted hover:text-ink" onClick={() => setQty((q) => Math.min(500, q + 1))} aria-label="One more"><Plus size={15} /></button>
+function SettingsGroup({ title, detail, count = 3, children, extra }: { title: string; detail?: string; count?: 3 | 4; children: React.ReactNode; extra?: React.ReactNode }) {
+  return <fieldset className="min-w-0">
+    <legend className="sr-only">{title}{detail ? ` (${detail})` : ""}</legend>
+    <div className="quote-settings-row">
+      <span aria-hidden="true" className="quote-settings-label">{title}{detail && <small>{detail}</small>}</span>
+      <div className="grid min-w-0 gap-2">
+        <div className="quote-setting-rail" data-options={count}>{children}</div>
+        {extra}
       </div>
     </div>
-  );
+  </fieldset>;
 }
-function Row({ k, v }: { k: string; v: string }) {
-  return <div className="flex items-baseline justify-between gap-4"><dt className="text-muted">{k}</dt><dd className="mono text-right text-[14px] text-ink">{v}</dd></div>;
-}
-type AriaFn = (k: keyof Errors) => Record<string, unknown>;
-function F({ id, label, optional, type = "text", auto, inputMode, placeholder, aria, err }: { id: string; label: string; optional?: boolean; type?: string; auto?: string; inputMode?: "numeric"; placeholder?: string; aria: AriaFn; err: (k: keyof Errors) => React.ReactNode }) {
-  const k = id as keyof Errors;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label} {optional && <span className="text-faint">(optional)</span>}</label>
-      <input id={id} name={id} type={type} className="input" autoComplete={auto} inputMode={inputMode} placeholder={placeholder} {...aria(k)} />
-      {err(k)}
-    </div>
-  );
+function Option({ name, value, selected, onChange, children }: { name: string; value: string | number; selected: boolean; onChange: () => void; children: React.ReactNode }) {
+  return <label className="quote-setting-choice">
+    <input className="sr-only" type="radio" name={name} value={value} checked={selected} onChange={onChange} />
+    {children}
+  </label>;
 }

@@ -5,21 +5,21 @@ import { Quote } from "./Quote";
 
 export const metadata: Metadata = {
   title: "3D print quote: upload an STL for a price",
-  description: "Upload an STL and get a sliced price for 3D printing in PLA, with print time and material. Printed and finished in Chennai, shipped across India.",
+  description: "Preview an STL or 3MF, estimate the cost of printing an STL in PLA, or request a custom design. Printed in Chennai and shipped across India.",
   alternates: { canonical: "/quote" },
 };
 
 const PRICE = [
-  { t: "Material", d: "The filament your model needs at your settings, weighed by the slicer." },
-  { t: "Print time", d: "Hours on the printer, from the same slice." },
-  { t: "Infill and finish", d: "Stronger infill and sanding or painting add time; you see each change in the price." },
-  { t: "Quantity", d: "Repeats share the setup, so the price per piece drops." },
+  { t: "Material", d: "The estimated filament needed for your model and print settings." },
+  { t: "Print time", d: "The estimated time your model spends on the printer." },
+  { t: "Infill and finish", d: "Denser infill uses more material. Sanding and priming add finishing costs." },
+  { t: "Quantity", d: "The number of copies you need and the cost to ship them." },
 ];
 const CHECKS = ["Walls thick enough to print", "Overhangs and supports", "Size against the print bed", "Small text and fine detail", "How it will be used"];
 
 export default function QuotePage() {
   return (
-    <>
+    <div className="quote-page">
       <PageHero
         eyebrow="3D print quote"
         title="Upload a model. See the price."
@@ -30,7 +30,7 @@ export default function QuotePage() {
 
       <section id="tool" className="pb-[var(--rhythm)]" aria-label="Quote tool">
         <div className="wrap">
-          <Suspense fallback={<div className="h-[900px]" />}>
+          <Suspense fallback={<div className="min-h-[420px]" />}>
             <Quote />
           </Suspense>
         </div>
@@ -54,6 +54,6 @@ export default function QuotePage() {
       </DotChapter>
 
       <CtaBand title="Rather pick something ready-made?" soft="Browse the prints in the shop." action="Shop the prints" href="/shop" shape="bag" />
-    </>
+    </div>
   );
 }

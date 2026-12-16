@@ -26,7 +26,7 @@ const isActive = (path: string, href: string) => path === href || path.startsWit
  */
 export function Dock() {
   const path = usePathname() ?? "/";
-  const { itemCount, openDrawer } = useCart();
+  const { itemCount } = useCart();
   const [panel, setPanel] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -104,12 +104,12 @@ export function Dock() {
 
           <div className="ml-auto flex items-center gap-1.5 md:ml-3">
             <ThemeSwitch />
-            {itemCount > 0 && (
-              <button type="button" onClick={openDrawer} className="relative grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-fg/[0.08] hover:text-ink" aria-label={`Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`}>
-                <ShoppingBag size={18} strokeWidth={1.7} />
+            <Link href="/cart" onClick={() => { setPanel(false); setSheet(false); }} className="relative grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-fg/[0.08] hover:text-ink aria-[current=page]:bg-fg/[0.1] aria-[current=page]:text-ink" aria-label={`Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`} aria-current={path === "/cart" ? "page" : undefined}>
+              <ShoppingBag size={18} strokeWidth={1.7} />
+              {itemCount > 0 && (
                 <span className="absolute right-0.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-ember px-1 text-[10px] font-semibold text-ember-ink">{itemCount}</span>
-              </button>
-            )}
+              )}
+            </Link>
             <Link href="/contact" className="btn btn-primary btn-sm hidden h-10 min-h-0 sm:inline-flex">Start a project</Link>
             <button type="button" className="grid h-10 w-10 place-items-center rounded-full text-ink transition-colors hover:bg-fg/[0.08] md:hidden" aria-expanded={sheet} aria-controls="menu-sheet" aria-label={sheet ? "Close menu" : "Open menu"} onClick={() => setSheet((v) => !v)}>
               {sheet ? <X size={20} /> : <Menu size={20} />}

@@ -1,6 +1,5 @@
 /**
- * Secure 3D CAD File Validator & Sanitizer
- * Protects against SQL injection, path traversal, malicious extensions, and malformed files.
+ * File name, extension and size checks for supported model uploads.
  */
 
 export const ALLOWED_EXTENSIONS = [".stl", ".3mf", ".obj", ".step", ".stp"] as const;
@@ -31,7 +30,7 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
- * Strips dangerous characters: SQL injection metacharacters, path traversal, XSS tags
+ * Produces a safe display name without directory components.
  */
 export function sanitizeFilename(rawName: string): string {
   // Remove path components (e.g. ../ or /etc/passwd or C:\)
@@ -40,11 +39,8 @@ export function sanitizeFilename(rawName: string): string {
   // Remove null bytes
   clean = clean.replace(/\0/g, "");
 
-  // Prevent SQL injection patterns (quotes, semicolons, dashes, comment markers, union, select, drop)
-  clean = clean.replace(/['";-]|(\/\*|\*\/)/g, "");
-
   // Only allow alphanumeric, underscore, hyphen, space and dots
-  clean = clean.replace(/[^a-zA-Z0-9_. -]/g, "_");
+  clean = clean.trim().replace(/[^a-zA-Z0-9_. -]/g, "_");
 
   // Prevent double extension hiding (e.g. model.php.stl or model.exe.stl)
   const parts = clean.split(".");
@@ -53,8 +49,8 @@ export function sanitizeFilename(rawName: string): string {
     clean = parts.join("_") + "." + ext;
   }
 
-  // Trim and limit length
-  clean = clean.trim().slice(0, 100);
+  const extension = clean.match(/\.[a-z0-9]{1,5}$/i)?.[0] ?? "";
+  clean = extension ? clean.slice(0, -extension.length).slice(0, 100 - extension.length).trimEnd() + extension : clean.slice(0, 100);
 
   return clean || "unnamed_model.stl";
 }

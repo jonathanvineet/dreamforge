@@ -20,7 +20,15 @@ export function useSlicedQuote(file: File | null, options: SliceOptions, enabled
     setState({ file, signature, result: null, loading: true, error: null });
     const timer = setTimeout(async () => {
       try {
-        const result = await requestSlicedQuote(API_URL, file, { infill, layer_height, filament_color, finish, quantity }, controller.signal);
+        const settings = { infill, layer_height, filament_color, finish, quantity };
+        let result: SlicedQuote;
+        try {
+          result = await requestSlicedQuote(API_URL, file, settings, controller.signal);
+        } catch (error) {
+          if (!(error instanceof TypeError) || controller.signal.aborted) throw error;
+          // Browsers report blocked cross-origin requests as transport errors.
+          result = await requestSlicedQuote("", file, settings, controller.signal);
+        }
         if (!controller.signal.aborted) setState({ file, signature, result, loading: false, error: null });
       } catch (error) {
         if (!controller.signal.aborted) setState({ file, signature, result: null, loading: false,
