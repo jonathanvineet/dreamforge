@@ -118,10 +118,10 @@ export function DotChapter({ id, shape, side = "right", eyebrow, title, soft, le
  * page's first shape. A page's own picture (`aside`) gets a band of its own under the hero, so the dots never sit
  * on a photo.
  */
-export function PageHero({ eyebrow, title, soft, lead, actions, aside, shape = "gears" }: { eyebrow: string; title: string; soft?: string; lead?: string; actions?: ReactNode; aside?: ReactNode; shape?: ShapeKey }) {
+export function PageHero({ eyebrow, title, soft, lead, actions, aside, shape = "gears", className = "" }: { eyebrow: string; title: string; soft?: string; lead?: string; actions?: ReactNode; aside?: ReactNode; shape?: ShapeKey; className?: string }) {
   return (
     <>
-      <section className="relative pb-[var(--rhythm)] pt-[calc(var(--rhythm)+40px)] md:pt-[calc(var(--rhythm)+56px)]">
+      <section className={`relative pb-[var(--rhythm)] pt-[calc(var(--rhythm)+40px)] md:pt-[calc(var(--rhythm)+56px)] ${className}`}>
         <div className="wrap relative grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="enter grid gap-7 lg:col-span-7">
             <Eyebrow>{eyebrow}</Eyebrow>

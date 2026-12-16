@@ -19,15 +19,9 @@ export default function ShopPage() {
         title="Printed to order in our workshop."
         lead="Desk pieces, decor, gifts and figures. Pick a colour and a finish; each one is printed, cleaned and checked before it ships."
         shape="bag"
-        actions={
-          <>
-            <a href="#catalogue" className="btn btn-primary">Browse the prints <Arrow /></a>
-            <Link href="/quote" className="btn btn-ghost">Print your own model</Link>
-          </>
-        }
       />
 
-      <section id="catalogue" className="pb-[var(--rhythm)]" aria-label="Catalogue">
+      <section id="catalogue" className="bg-ground pb-[var(--rhythm)]" aria-label="Catalogue">
         <div className="wrap"><Shop /></div>
       </section>
 

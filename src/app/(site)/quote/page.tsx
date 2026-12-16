@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Arrow, CtaBand, DotChapter, PageHero } from "@/components/site/ui";
+import { CtaBand, DotChapter, PageHero } from "@/components/site/ui";
 import { Quote } from "./Quote";
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default function QuotePage() {
         title="Upload a model. See the price."
         lead="Our slicer measures the filament and print time for your settings and prices it on the spot. We check every model before printing and confirm the final price with you."
         shape="printer"
-        actions={<a href="#tool" className="btn btn-primary">Upload a model <Arrow /></a>}
+        className="quote-hero"
       />
 
       <section id="tool" className="pb-[var(--rhythm)]" aria-label="Quote tool">

@@ -30,7 +30,7 @@ export function DotField() {
   const host = useRef<HTMLDivElement>(null);
   const goTo = useRef<() => void>(() => {});
   const onLanding = path === "/";
-  const behindContent = path === "/quote" || path === "/cart";
+  const behindContent = path === "/quote" || path === "/cart" || path === "/shop";
 
   useEffect(() => {
     const el = host.current;
