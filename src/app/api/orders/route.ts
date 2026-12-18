@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_QUANTITY, MODEL_BUCKET, shopLineTotal, shopShipping, UUID_RE, type FilamentColor } from "@/lib/cart";
 import { ALLOWED_EXTENSIONS, MAX_FILE_SIZE_BYTES, sanitizeFilename } from "@/lib/fileValidator";
+import { formatMobile, PHONE_HINT } from "@/lib/phone";
 
 class OrderError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -33,14 +34,15 @@ function readOrder(input: unknown) {
   const id = uuid(body.id);
   const contact = record(body.contact);
   const name = text(contact.name, 100, 2);
-  const phone = text(contact.phone, 18, 8);
+  const phone = formatMobile(text(contact.phone, 30));
+  if (!phone) throw new OrderError(PHONE_HINT);
   const email = text(contact.email, 254);
   const street = text(contact.street, 300);
   const city = text(contact.city, 100);
   const pin = text(contact.pin, 6);
   const notes = text(contact.notes, 1000);
-  if (!/^[+()\d\s-]+$/.test(phone) || phone.replace(/\D/g, "").length < 8 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (pin && !/^\d{6}$/.test(pin))) {
-    throw new OrderError("Check your phone number, email and PIN code.");
+  if ((email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (pin && !/^\d{6}$/.test(pin))) {
+    throw new OrderError("Check your email and PIN code.");
   }
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_CART_LINES) throw new OrderError(`Orders can have 1 to ${MAX_CART_LINES} items.`);
 

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Box, Check, CheckCircle2, Copy, ExternalLink, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
+import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { Arrow } from "@/components/site/ui";
 import { cartLinePrice, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
 import { getCartFile } from "@/lib/cartFiles";
@@ -38,6 +39,15 @@ export function CartCheckout() {
     const orderItems = items;
     const cartLines = items.map(({ productId, quantity, filamentColor, specialColorNote, layerHeight, postFinish, custom }) => ({ productId, quantity, filamentColor, specialColorNote, layerHeight, postFinish, custom }));
     const contact = Object.fromEntries(new FormData(event.currentTarget));
+    const phone = formatMobile(String(contact.phone ?? ""));
+    if (!phone) {  // checked here first, so nothing is uploaded for an order that can't reach the customer
+      pending.current = false;
+      setProgress("");
+      setError(PHONE_HINT);
+      (event.currentTarget.elements.namedItem("phone") as HTMLInputElement | null)?.focus();
+      return;
+    }
+    contact.phone = phone;
     const signature = JSON.stringify(cartLines);
     const storageKey = "dreamforge_checkout_attempt";
     try {
@@ -157,7 +167,7 @@ export function CartCheckout() {
           <div className="grid gap-1"><h2 id="delivery" className="h3">Contact details</h2><p className="text-sm text-muted">We only need your name and number. We’ll confirm delivery when we call.</p></div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field name="name" label="Full name" autoComplete="name" minLength={2} maxLength={100} />
-            <Field name="phone" label="Phone or WhatsApp" type="tel" autoComplete="tel" minLength={8} maxLength={18} />
+            <Field name="phone" label="WhatsApp number" type="tel" inputMode="tel" autoComplete="tel" maxLength={18} placeholder="98765 43210" title={PHONE_HINT} />
             <Field name="email" label="Email" type="email" autoComplete="email" maxLength={254} optional />
             <Field name="pin" label="PIN code" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} optional />
           </div>
