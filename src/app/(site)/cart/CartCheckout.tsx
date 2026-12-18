@@ -8,7 +8,7 @@ import { inr } from "@/components/site/CartDrawer";
 import { Arrow } from "@/components/site/ui";
 import { cartLinePrice, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE } from "@/lib/cart";
 import { getCartFile } from "@/lib/cartFiles";
-import { getSupabase } from "@/lib/supabase";
+import { uploadToSignedUrlWithProgress } from "@/lib/supabase";
 
 interface OrderResponse {
   id?: string;
@@ -22,6 +22,7 @@ export function CartCheckout() {
   const submission = useRef<{ signature: string; id: string } | null>(null);
   const pending = useRef(false);
   const [progress, setProgress] = useState("");
+  const [sent, setSent] = useState<{ loaded: number; total: number } | null>(null);
   const [error, setError] = useState("");
   const [placed, setPlaced] = useState("");
   const hasCustom = items.some((item) => item.custom);
@@ -60,16 +61,26 @@ export function CartCheckout() {
       }
       let result = await call("prepare");
       if (!result.placed) {
-        for (const upload of result.uploads ?? []) {
+        const queued = await Promise.all((result.uploads ?? []).map(async (upload) => {
           const item = orderItems.find((line) => line.productId === upload.id);
           const file = await getCartFile(upload.id);
           if (!item || !file || item.custom?.kind !== "model" || item.custom.bytes !== file.size) {
             throw new Error(`The file for ${item?.title ?? "a custom print"} is missing. Remove that item and add the model again.`);
           }
-          setProgress(`Uploading ${item.title}…`);
-          const { error: uploadError } = await getSupabase().storage.from(MODEL_BUCKET)
-            .uploadToSignedUrl(upload.path, upload.token, file, { contentType: "application/octet-stream" });
-          if (uploadError) throw new Error(`Couldn’t upload ${item.title}. Your cart is saved, so you can try again.`);
+          return { upload, item, file };
+        }));
+        const total = queued.reduce((sum, { file }) => sum + file.size, 0);
+        let done = 0;
+        for (const [index, { upload, item, file }] of queued.entries()) {
+          setProgress(queued.length > 1 ? `Uploading ${item.title} (${index + 1} of ${queued.length})` : `Uploading ${item.title}`);
+          setSent({ loaded: done, total });
+          try {
+            await uploadToSignedUrlWithProgress(MODEL_BUCKET, upload.path, upload.token, file, (loaded) => setSent({ loaded: done + loaded, total }));
+          } catch {
+            throw new Error(`Couldn’t upload ${item.title}. Your cart is saved, so you can try again.`);
+          }
+          done += file.size;
+          setSent({ loaded: done, total });
         }
         setProgress("Saving your order…");
         result = await call("submit");
@@ -83,6 +94,7 @@ export function CartCheckout() {
       setError(cause instanceof Error ? cause.message : "The order could not be placed. Please try again.");
     } finally {
       setProgress("");
+      setSent(null);
       pending.current = false;
     }
   }
@@ -161,10 +173,27 @@ export function CartCheckout() {
         <p className="border-t border-line pt-4 text-sm text-muted">We’ll contact you to confirm the order and arrange payment.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={!!progress} className="btn btn-primary w-full">{progress ? "Placing order…" : "Place order"} <Arrow /></button>
-        {progress && <p className="text-sm text-muted" role="status">{progress}</p>}
+        {progress && (sent ? <UploadProgress label={progress} {...sent} /> : <p className="text-sm text-muted" role="status">{progress}</p>)}
         <Link href="/quote" className="link mx-auto text-sm">Add another print</Link>
       </aside>
     </form>
+  );
+}
+
+function UploadProgress({ label, loaded, total }: { label: string; loaded: number; total: number }) {
+  const percent = total ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+  const mb = (bytes: number) => (bytes / 1_048_576).toFixed(bytes < 10_485_760 ? 1 : 0);
+  return (
+    <div className="grid gap-2" role="status">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="min-w-0 truncate text-muted">{percent === 100 ? "Upload complete" : label}</span>
+        <span className="mono shrink-0 text-ink">{percent}%</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-fg/[0.08]" role="progressbar" aria-label="Model upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="h-full rounded-full bg-ember transition-[width] duration-200 ease-out motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="mono text-xs text-muted">{mb(loaded)} of {mb(total)} MB</p>
+    </div>
   );
 }
 
