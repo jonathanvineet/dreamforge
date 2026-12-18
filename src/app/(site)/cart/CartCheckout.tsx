@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Box, CheckCircle2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Box, Check, CheckCircle2, Copy, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
 import { Arrow } from "@/components/site/ui";
-import { cartLinePrice, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE } from "@/lib/cart";
+import { cartLinePrice, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
 import { getCartFile } from "@/lib/cartFiles";
 import { uploadToSignedUrlWithProgress } from "@/lib/supabase";
 
@@ -24,7 +24,7 @@ export function CartCheckout() {
   const [progress, setProgress] = useState("");
   const [sent, setSent] = useState<{ loaded: number; total: number } | null>(null);
   const [error, setError] = useState("");
-  const [placed, setPlaced] = useState("");
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const hasCustom = items.some((item) => item.custom);
   const manual = items.some((item) => cartLinePrice(item) === null);
   const shipping = hasCustom ? null : shopShipping(subtotal);
@@ -88,7 +88,8 @@ export function CartCheckout() {
       }
       if (!result.placed || result.id !== id) throw new Error("The order could not be confirmed. Please try again.");
       removeOrderedItems(orderItems);
-      setPlaced(id);
+      setPlaced({ id, items: orderItems, contact: contact as Record<string, string>, subtotal, priced: !orderItems.some((item) => cartLinePrice(item) === null) });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       submission.current = null;
       try { sessionStorage.removeItem(storageKey); } catch { /* The order is already recorded. */ }
     } catch (cause) {
@@ -100,25 +101,18 @@ export function CartCheckout() {
     }
   }
 
-  if (placed) return (
-    <div role="status" className="grid max-w-2xl justify-items-start gap-4 rounded-[24px] border border-line-strong bg-surface p-7 sm:p-9">
-      <CheckCircle2 size={32} className="text-ember" />
-      <h2 className="h2">Order received</h2>
-      <p className="text-muted">We’ll contact you to confirm pricing, delivery and payment.</p>
-      <p className="break-all text-sm">Order reference <span className="mono">{placed}</span></p>
-      <Link href="/shop" className="btn btn-ghost mt-2">Continue shopping <Arrow /></Link>
-    </div>
-  );
+  if (placed) return <OrderPlaced order={placed} />;
 
-  if (!ready) return <p className="text-muted" role="status">Loading your cart…</p>;
+  if (!ready) return <><CartHeading /><p className="text-muted" role="status">Loading your cart…</p></>;
   if (!items.length) return (
-    <div className="grid max-w-2xl justify-items-start gap-4 rounded-[24px] border border-line-strong bg-surface p-7 sm:p-9">
+    <><CartHeading /><div className="grid max-w-2xl justify-items-start gap-4 rounded-[24px] border border-line-strong bg-surface p-7 sm:p-9">
       <ShoppingBag size={27} className="text-ember" /><h2 className="h3">Your cart is empty</h2>
       <div className="flex flex-wrap gap-3"><Link href="/shop" className="btn btn-primary">Browse the shop <Arrow /></Link><Link href="/quote" className="btn btn-ghost">Configure a custom print</Link></div>
-    </div>
+    </div></>
   );
 
   return (
+    <><CartHeading />
     <form onSubmit={submit} className="grid items-start gap-8 lg:grid-cols-12">
       <div className="grid min-w-0 gap-8 lg:col-span-7">
         <section aria-labelledby="cart-items" className="overflow-hidden rounded-[24px] border border-line-strong bg-surface">
@@ -176,7 +170,116 @@ export function CartCheckout() {
         {progress ? <PrintingButton label={progress} sent={sent} /> : <button type="submit" className="btn btn-primary w-full">Place order <Arrow /></button>}
         <Link href="/quote" className="link mx-auto text-sm">Add another print</Link>
       </aside>
-    </form>
+    </form></>
+  );
+}
+
+function CartHeading() {
+  return (
+    <div className="mb-9 grid gap-4">
+      <h1 id="cart-title" className="h1">Your cart</h1>
+      <p className="lead">Review your prints and tell us where to deliver them.</p>
+    </div>
+  );
+}
+
+interface PlacedOrder { id: string; items: CartItem[]; contact: Record<string, string>; subtotal: number; priced: boolean }
+
+function OrderPlaced({ order }: { order: PlacedOrder }) {
+  const [copied, setCopied] = useState(false);
+  const { contact, items } = order;
+  const firstName = contact.name?.trim().split(/\s+/)[0];
+  const reference = order.id.slice(0, 8).toUpperCase();
+  const reviewed = items.some((item) => item.custom);
+  const steps = [
+    reviewed
+      ? { title: "We check your order", body: "We look over each model or brief and confirm the final price and print settings." }
+      : { title: "We check your order", body: "We confirm stock, colours and the delivery charge for your PIN code." },
+    { title: "We get in touch", body: `We’ll call or WhatsApp you on ${contact.phone} to confirm the total and arrange payment.` },
+    { title: "We print and ship", body: `Once you confirm, we print your order and send it to PIN ${contact.pin}.` },
+  ];
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(order.id); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* Clipboard blocked; the reference is still visible. */ }
+  }
+
+  return (
+    <div className="grid gap-9">
+      <div className="grid gap-4">
+        <p className="flex items-center gap-2 text-sm font-medium text-ember"><CheckCircle2 size={18} /> Order placed</p>
+        <h1 id="cart-title" className="h1">{firstName ? `Thanks, ${firstName}.` : "Thank you."}</h1>
+        <p className="lead max-w-[54ch]">We’ve received your order. Nothing is charged until you confirm the final price with us.</p>
+      </div>
+
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="grid min-w-0 gap-8 lg:col-span-7">
+          <section aria-labelledby="placed-items" className="overflow-hidden rounded-[24px] border border-line-strong bg-surface">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-7">
+              <h2 id="placed-items" className="h3">Your order</h2>
+              <span className="text-sm text-muted">{items.length} {items.length === 1 ? "item" : "items"}</span>
+            </div>
+            <ul className="divide-y divide-line px-5 sm:px-7">
+              {items.map((item) => {
+                const price = cartLinePrice(item);
+                return (
+                  <li key={item.productId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-5 sm:gap-4">
+                    <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border border-line bg-ground text-ember">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Box size={20} />}</div>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{item.title}</p>
+                      <p className="text-sm text-muted">Qty {item.quantity} · {item.filamentColor === "special" ? "Custom colour" : item.filamentColor} · {item.layerHeight}</p>
+                    </div>
+                    <span className="mono text-sm">{price === null ? "After review" : `${item.custom ? "~" : ""}${inr(price)}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex justify-between gap-3 border-t border-line px-5 py-5 text-sm sm:px-7">
+              <span className="text-muted">{order.priced ? (reviewed ? "Estimated subtotal" : "Subtotal") : "Priced items"}</span>
+              <span className="mono">{order.subtotal ? inr(order.subtotal) : "After review"}</span>
+            </div>
+          </section>
+
+          <section aria-labelledby="placed-delivery" className="grid gap-5 rounded-[24px] border border-line-strong bg-surface p-5 sm:p-7">
+            <h2 id="placed-delivery" className="h3">Delivery</h2>
+            <dl className="grid gap-5 text-sm sm:grid-cols-2">
+              <div className="grid gap-1"><dt className="text-muted">Contact</dt><dd>{contact.name}<br />{contact.phone}{contact.email ? <><br /><span className="break-all">{contact.email}</span></> : null}</dd></div>
+              <div className="grid gap-1"><dt className="text-muted">Address</dt><dd className="break-words">{contact.street}<br />{contact.city} – {contact.pin}</dd></div>
+              {contact.notes?.trim() && <div className="grid gap-1 sm:col-span-2"><dt className="text-muted">Notes</dt><dd className="break-words">{contact.notes}</dd></div>}
+            </dl>
+          </section>
+        </div>
+
+        <aside className="grid gap-6 rounded-[24px] border border-line-strong bg-surface p-6 sm:p-8 lg:sticky lg:top-28 lg:col-span-5">
+          <div className="grid gap-2">
+            <p className="text-sm text-muted">Order reference</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="mono text-2xl tracking-wide text-ink">#{reference}</p>
+              <button type="button" onClick={copy} className="flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-xs text-muted hover:text-ink" aria-label="Copy full order reference">
+                {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="text-xs text-muted">Mention this if you contact us about the order.</p>
+          </div>
+
+          <div className="grid gap-5 border-t border-line pt-6">
+            <h2 className="h3">What happens next</h2>
+            <ol className="grid gap-5">
+              {steps.map((step, index) => (
+                <li key={step.title} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3">
+                  <span className="mono grid h-7 w-7 place-items-center rounded-full border border-line-strong text-xs text-ember">{index + 1}</span>
+                  <div className="grid gap-1"><p className="font-medium">{step.title}</p><p className="text-sm leading-relaxed text-muted">{step.body}</p></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="grid gap-3 border-t border-line pt-6">
+            <Link href="/shop" className="btn btn-primary w-full">Continue shopping <Arrow /></Link>
+            <Link href="/quote" className="btn btn-ghost w-full">Start another print</Link>
+          </div>
+        </aside>
+      </div>
+    </div>
   );
 }
 
