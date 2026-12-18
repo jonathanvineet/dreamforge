@@ -39,7 +39,23 @@ async function loadOrder(id: string) {
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
-  const order = await loadOrder(id.toLowerCase());
+  let order: Record<string, unknown> | null;
+  try {
+    order = await loadOrder(id.toLowerCase());
+  } catch (error) {
+    // Logged on the host (Vercel → Logs) with the real reason; the customer sees a calm page instead of a crash.
+    console.error(`Order page ${id}: could not load the order`, error);
+    return (
+      <section className="bg-ground pb-[var(--rhythm)] pt-28 sm:pt-32 lg:pt-36" aria-labelledby="order-title">
+        <div className="wrap grid max-w-4xl gap-4">
+          <p className="mono text-sm text-muted">Order #{id.slice(0, 8).toUpperCase()}</p>
+          <h1 id="order-title" className="h2">We couldn’t load this order right now</h1>
+          <p className="text-muted">Your order is safe with us. Try again in a minute, or message us on WhatsApp with the order number above.</p>
+          <div className="flex flex-wrap gap-3"><Link href="/contact" className="btn btn-primary">Contact us <Arrow /></Link></div>
+        </div>
+      </section>
+    );
+  }
   if (!order) notFound();
 
   const status = String(order.status ?? "pending").toLowerCase();
