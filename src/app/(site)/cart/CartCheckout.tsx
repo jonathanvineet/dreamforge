@@ -105,10 +105,19 @@ export function CartCheckout() {
 
   if (!ready) return <><CartHeading /><p className="text-muted" role="status">Loading your cart…</p></>;
   if (!items.length) return (
-    <><CartHeading /><div className="grid max-w-2xl justify-items-start gap-4 rounded-[24px] border border-line-strong bg-surface p-7 sm:p-9">
-      <ShoppingBag size={27} className="text-ember" /><h2 className="h3">Your cart is empty</h2>
-      <div className="flex flex-wrap gap-3"><Link href="/shop" className="btn btn-primary">Browse the shop <Arrow /></Link><Link href="/quote" className="btn btn-ghost">Configure a custom print</Link></div>
-    </div></>
+    <div className="grid min-h-[52vh] place-items-center rounded-[28px] border border-line-strong bg-surface px-6 py-16 text-center">
+      <div className="grid max-w-md justify-items-center gap-5">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl border border-line-strong bg-ground text-ember"><ShoppingBag size={24} /></span>
+        <div className="grid gap-3">
+          <h1 id="cart-title" className="h2">Your cart is empty</h1>
+          <p className="text-muted">Pick something from the shop, or upload your own model for an instant price.</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/shop" className="btn btn-primary">Browse the shop <Arrow /></Link>
+          <Link href="/quote" className="btn btn-ghost">Upload a model</Link>
+        </div>
+      </div>
+    </div>
   );
 
   return (
@@ -191,12 +200,12 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
   const firstName = contact.name?.trim().split(/\s+/)[0];
   const reference = order.id.slice(0, 8).toUpperCase();
   const reviewed = items.some((item) => item.custom);
+  const shown = items.slice(0, 4);
+  const hidden = items.length - shown.length;
   const steps = [
-    reviewed
-      ? { title: "We check your order", body: "We look over each model or brief and confirm the final price and print settings." }
-      : { title: "We check your order", body: "We confirm stock, colours and the delivery charge for your PIN code." },
-    { title: "We get in touch", body: `We’ll call or WhatsApp you on ${contact.phone} to confirm the total and arrange payment.` },
-    { title: "We print and ship", body: `Once you confirm, we print your order and send it to PIN ${contact.pin}.` },
+    reviewed ? "We check your model and confirm the final price." : "We confirm stock, colour and delivery to your PIN.",
+    `We call or WhatsApp you on ${contact.phone} to arrange payment.`,
+    `We print it and ship to ${contact.pin}.`,
   ];
 
   async function copy() {
@@ -204,80 +213,71 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
   }
 
   return (
-    <div className="grid gap-9">
-      <div className="grid gap-4">
-        <p className="flex items-center gap-2 text-sm font-medium text-ember"><CheckCircle2 size={18} /> Order placed</p>
-        <h1 id="cart-title" className="h1">{firstName ? `Thanks, ${firstName}.` : "Thank you."}</h1>
-        <p className="lead max-w-[54ch]">We’ve received your order. Nothing is charged until you confirm the final price with us.</p>
+    <div className="grid gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-6">
+        <div className="grid gap-2">
+          <p className="flex items-center gap-2 text-sm font-medium text-ember"><CheckCircle2 size={17} /> Order placed</p>
+          <h1 id="cart-title" className="h2">{firstName ? `Thanks, ${firstName}.` : "Thank you."}</h1>
+          <p className="text-muted">We’ve received your order. Nothing is charged until you confirm the final price with us.</p>
+        </div>
+        <div className="flex items-center gap-4 rounded-2xl border border-line-strong bg-surface px-5 py-3">
+          <div><p className="text-xs text-muted">Order reference</p><p className="mono text-lg tracking-wide text-ink">#{reference}</p></div>
+          <button type="button" onClick={copy} className="flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-xs text-muted hover:text-ink" aria-label="Copy full order reference">
+            {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      </header>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <section aria-labelledby="placed-items" className="flex flex-col rounded-[22px] border border-line-strong bg-surface p-5 sm:p-6">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 id="placed-items" className="text-lg font-medium">Your order</h2>
+            <span className="text-xs text-muted">{items.length} {items.length === 1 ? "item" : "items"}</span>
+          </div>
+          <ul className="grid gap-3">
+            {shown.map((item) => {
+              const price = cartLinePrice(item);
+              return (
+                <li key={item.productId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                  <div className="grid h-10 w-10 place-items-center overflow-hidden rounded-lg border border-line bg-ground text-ember">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Box size={17} />}</div>
+                  <div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="truncate text-xs text-muted">Qty {item.quantity} · {item.filamentColor === "special" ? "Custom colour" : item.filamentColor} · {item.layerHeight}</p></div>
+                  <span className="mono text-sm">{price === null ? "Review" : `${item.custom ? "~" : ""}${inr(price)}`}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {hidden > 0 && <p className="mt-3 text-xs text-muted">+ {hidden} more {hidden === 1 ? "item" : "items"}</p>}
+          <div className="mt-auto flex justify-between gap-3 border-t border-line pt-4 text-sm">
+            <span className="text-muted">{order.priced ? (reviewed ? "Estimated subtotal" : "Subtotal") : "Priced items"}</span>
+            <span className="mono">{order.subtotal ? inr(order.subtotal) : "After review"}</span>
+          </div>
+        </section>
+
+        <section aria-labelledby="placed-delivery" className="grid content-start gap-4 rounded-[22px] border border-line-strong bg-surface p-5 sm:p-6">
+          <h2 id="placed-delivery" className="text-lg font-medium">Delivery</h2>
+          <dl className="grid gap-4 text-sm">
+            <div className="grid gap-1"><dt className="text-xs text-muted">Contact</dt><dd>{contact.name} · {contact.phone}{contact.email ? <span className="block break-all text-muted">{contact.email}</span> : null}</dd></div>
+            <div className="grid gap-1"><dt className="text-xs text-muted">Address</dt><dd className="line-clamp-3 break-words">{contact.street}, {contact.city} – {contact.pin}</dd></div>
+            {contact.notes?.trim() && <div className="grid gap-1"><dt className="text-xs text-muted">Notes</dt><dd className="line-clamp-2 break-words">{contact.notes}</dd></div>}
+          </dl>
+        </section>
+
+        <section aria-labelledby="placed-next" className="grid content-start gap-4 rounded-[22px] border border-line-strong bg-surface p-5 sm:p-6 md:col-span-2 lg:col-span-1">
+          <h2 id="placed-next" className="text-lg font-medium">What happens next</h2>
+          <ol className="grid gap-3.5">
+            {steps.map((step, index) => (
+              <li key={step} className="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-3 text-sm">
+                <span className="mono grid h-6 w-6 place-items-center rounded-full border border-line-strong text-[11px] text-ember">{index + 1}</span>
+                <p className="pt-0.5 leading-snug text-muted">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-12">
-        <div className="grid min-w-0 gap-8 lg:col-span-7">
-          <section aria-labelledby="placed-items" className="overflow-hidden rounded-[24px] border border-line-strong bg-surface">
-            <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-7">
-              <h2 id="placed-items" className="h3">Your order</h2>
-              <span className="text-sm text-muted">{items.length} {items.length === 1 ? "item" : "items"}</span>
-            </div>
-            <ul className="divide-y divide-line px-5 sm:px-7">
-              {items.map((item) => {
-                const price = cartLinePrice(item);
-                return (
-                  <li key={item.productId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-5 sm:gap-4">
-                    <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border border-line bg-ground text-ember">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Box size={20} />}</div>
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{item.title}</p>
-                      <p className="text-sm text-muted">Qty {item.quantity} · {item.filamentColor === "special" ? "Custom colour" : item.filamentColor} · {item.layerHeight}</p>
-                    </div>
-                    <span className="mono text-sm">{price === null ? "After review" : `${item.custom ? "~" : ""}${inr(price)}`}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="flex justify-between gap-3 border-t border-line px-5 py-5 text-sm sm:px-7">
-              <span className="text-muted">{order.priced ? (reviewed ? "Estimated subtotal" : "Subtotal") : "Priced items"}</span>
-              <span className="mono">{order.subtotal ? inr(order.subtotal) : "After review"}</span>
-            </div>
-          </section>
-
-          <section aria-labelledby="placed-delivery" className="grid gap-5 rounded-[24px] border border-line-strong bg-surface p-5 sm:p-7">
-            <h2 id="placed-delivery" className="h3">Delivery</h2>
-            <dl className="grid gap-5 text-sm sm:grid-cols-2">
-              <div className="grid gap-1"><dt className="text-muted">Contact</dt><dd>{contact.name}<br />{contact.phone}{contact.email ? <><br /><span className="break-all">{contact.email}</span></> : null}</dd></div>
-              <div className="grid gap-1"><dt className="text-muted">Address</dt><dd className="break-words">{contact.street}<br />{contact.city} – {contact.pin}</dd></div>
-              {contact.notes?.trim() && <div className="grid gap-1 sm:col-span-2"><dt className="text-muted">Notes</dt><dd className="break-words">{contact.notes}</dd></div>}
-            </dl>
-          </section>
-        </div>
-
-        <aside className="grid gap-6 rounded-[24px] border border-line-strong bg-surface p-6 sm:p-8 lg:sticky lg:top-28 lg:col-span-5">
-          <div className="grid gap-2">
-            <p className="text-sm text-muted">Order reference</p>
-            <div className="flex items-center justify-between gap-3">
-              <p className="mono text-2xl tracking-wide text-ink">#{reference}</p>
-              <button type="button" onClick={copy} className="flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-xs text-muted hover:text-ink" aria-label="Copy full order reference">
-                {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <p className="text-xs text-muted">Mention this if you contact us about the order.</p>
-          </div>
-
-          <div className="grid gap-5 border-t border-line pt-6">
-            <h2 className="h3">What happens next</h2>
-            <ol className="grid gap-5">
-              {steps.map((step, index) => (
-                <li key={step.title} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3">
-                  <span className="mono grid h-7 w-7 place-items-center rounded-full border border-line-strong text-xs text-ember">{index + 1}</span>
-                  <div className="grid gap-1"><p className="font-medium">{step.title}</p><p className="text-sm leading-relaxed text-muted">{step.body}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="grid gap-3 border-t border-line pt-6">
-            <Link href="/shop" className="btn btn-primary w-full">Continue shopping <Arrow /></Link>
-            <Link href="/quote" className="btn btn-ghost w-full">Start another print</Link>
-          </div>
-        </aside>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/shop" className="btn btn-primary">Continue shopping <Arrow /></Link>
+        <Link href="/quote" className="btn btn-ghost">Start another print</Link>
       </div>
     </div>
   );
