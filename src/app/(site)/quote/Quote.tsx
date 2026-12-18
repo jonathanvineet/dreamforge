@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { AlertTriangle, Minus, Plus, RotateCw, ShoppingBag, Trash2 } from "lucide-react";
+import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import type { ModelMetrics } from "@/components/ModelViewer3D";
-import { useSlicedQuote } from "@/hooks/useSlicedQuote";
+import { estimatePrint, fitsBed } from "@/lib/printEstimate";
 import { ALLOWED_EXTENSIONS, validate3DFile } from "@/lib/fileValidator";
 import { MAX_CART_LINES, MAX_QUANTITY, type CartItem, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
 import { saveCartFile } from "@/lib/cartFiles";
@@ -25,25 +25,15 @@ const COLOURS: { id: FilamentColor; label: string; swatch: string }[] = [
 ];
 const INFILLS = [{ value: 15, label: "Light" }, { value: 20, label: "Everyday" }, { value: 50, label: "Dense" }, { value: 100, label: "Solid" }];
 const LAYERS = [
-  { value: "0.28mm", label: "Draft", note: "0.28 mm", mult: 0.85 },
-  { value: "0.20mm", label: "Standard", note: "0.20 mm", mult: 1 },
-  { value: "0.12mm", label: "Fine", note: "0.12 mm", mult: 1.25 },
+  { value: "0.28mm", label: "Draft", note: "0.28 mm" },
+  { value: "0.20mm", label: "Standard", note: "0.20 mm" },
+  { value: "0.12mm", label: "Fine", note: "0.12 mm" },
 ] as const;
 const FINISHES = [
   { value: "Standard Raw Print", label: "Raw", note: "Supports removed", fee: 0 },
   { value: "Hand-Sanded & Smoothed", label: "Sanded", note: "+ ₹90", fee: 90 },
   { value: "Primer Coated & Ready to Paint", label: "Primed", note: "+ ₹160", fee: 160 },
 ];
-
-function browserEstimate(volume: number, infill: number, layer: LayerHeight, finish: string, colour: FilamentColor) {
-  const fraction = (infill / 100) * 0.84 + 0.16;
-  const grams = Math.max(6, Math.round(volume * 1.24 * fraction));
-  const mult = LAYERS.find((option) => option.value === layer)?.mult ?? 1;
-  const hours = Math.max(1, (volume * fraction * mult) / 14);
-  const fee = FINISHES.find((option) => option.value === finish)?.fee ?? 0;
-  const unit = Math.round((grams * 6.5 + hours * 25 + 75 + fee + (colour === "special" ? 60 : 0)) * mult);
-  return { grams, hours, printTime: `~${Math.round(hours * 10) / 10} h`, unit };
-}
 
 export function Quote() {
   const initialMode = useSearchParams().get("tab") === "design" ? "design" : "upload";
@@ -73,11 +63,10 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
   const addingRef = useRef(false);
   const upload = mode === "upload";
   const check = file ? validate3DFile(file) : null;
-  const big = metrics && Math.max(metrics.dimX, metrics.dimY, metrics.dimZ) > 250;
-  const sliced = useSlicedQuote(file, { infill, layer_height: layer, filament_color: colour, finish, quantity: qty }, upload);
-  const price = sliced.result
-    ? { grams: sliced.result.metrics.filament_grams, hours: sliced.result.metrics.print_time_hours, printTime: sliced.result.metrics.print_time_formatted, unit: sliced.result.pricing.unit_price }
-    : metrics?.volumeCm3 === undefined ? null : browserEstimate(metrics.volumeCm3, infill, layer, finish, colour);
+  const big = !!metrics && !fitsBed(metrics.dimX, metrics.dimY, metrics.dimZ);
+  const finishFee = FINISHES.find((option) => option.value === finish)?.fee ?? 0;
+  const price = metrics?.print ? estimatePrint(metrics.print, infill, layer, finishFee, colour) : null;
+  const measuring = upload && !!file && !!check?.isSTL && !metrics;
   const manual = !!file && (!check?.isSTL || !!big);
   const showEstimate = upload && !manual && price;
 
@@ -105,7 +94,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
       if (upload && file && check) {
         await saveCartFile(id, file);
         const estimateUnit = showEstimate ? showEstimate.unit : null;
-        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : sliced.result ? "slicer" : "browser" };
+        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : "browser" };
       } else {
         custom = { kind: "design", brief: brief.trim(), size: size.trim() };
       }
@@ -163,7 +152,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                 </button>
               ) : (
                 <div className="grid gap-3">
-                  <ModelViewer3D file={file} infillPercent={infill} filamentColor={colour} onMetricsComputed={setMetrics} />
+                  <ModelViewer3D file={file} filamentColor={colour} onMetricsComputed={setMetrics} />
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
                     <span className="text-[13px] text-muted">{check?.formatLabel} · {check?.sizeFormatted}</span>
                     <div className="flex flex-wrap gap-2">
@@ -171,7 +160,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                       <button type="button" disabled={adding} onClick={() => { setFile(null); setMetrics(null); setFileError(""); requestAnimationFrame(() => uploadControl.current?.focus()); }} className="btn btn-ghost btn-sm"><Trash2 size={14} /> Remove</button>
                     </div>
                   </div>
-                  {manual && <p className="flex gap-3 rounded-xl border border-ember/30 bg-ember-soft p-4 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-ember" />{big ? "This model is over 250 mm. We’ll check whether it needs to be split before confirming the price." : "We’ll review this file and confirm the price after you place the order."}</p>}
+                  {manual && <p className="flex gap-3 rounded-xl border border-ember/30 bg-ember-soft p-4 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-ember" />{big ? "This model is bigger than our 220 × 220 × 300 mm print bed. We’ll check whether it needs to be split before confirming the price." : "We’ll review this file and confirm the price after you place the order."}</p>}
                 </div>
               )}
               {fileError && <p id="file-error" className="error" role="alert">{fileError}</p>}
@@ -227,9 +216,9 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
           <div className="grid gap-6 rounded-[22px] border border-line-strong bg-surface p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="h3">{upload ? "Estimate" : "Design request"}</h2>
-              {file && upload && !manual && (sliced.loading || showEstimate) && <span className="rounded-full border border-line-strong px-2.5 py-1 text-xs text-muted">{sliced.loading ? "Slicing…" : sliced.result ? "Sliced estimate" : "Browser estimate"}</span>}
+              {showEstimate && <span className="rounded-full border border-line-strong px-2.5 py-1 text-xs text-muted">Instant estimate</span>}
             </div>
-            {showEstimate && !sliced.loading ? (
+            {showEstimate ? (
               <>
                 <div><p className="mono text-3xl text-ink">{inr(showEstimate.unit * qty)}</p><p className="text-sm text-muted">{qty} {qty === 1 ? "copy" : "copies"} · Shipping calculated at checkout</p></div>
                 <dl className="grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
@@ -238,12 +227,11 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                 </dl>
               </>
             ) : (
-              <p className="text-muted">{!upload ? "We’ll review your brief and confirm design and printing costs." : !file ? "Upload an STL to see the price, print time and material." : sliced.loading && !manual ? "Calculating material and print time…" : "We’ll confirm the price after reviewing your model."}</p>
+              <p className="text-muted">{!upload ? "We’ll review your brief and confirm design and printing costs." : !file ? "Upload an STL to see the price, print time and material." : measuring && !manual ? "Measuring your model…" : "We’ll confirm the price after reviewing your model."}</p>
             )}
-            {upload && !manual && sliced.error && <p className="flex items-start justify-between gap-3 border-t border-line pt-3 text-xs text-muted">{sliced.error}<button type="button" onClick={sliced.retry} className="flex shrink-0 items-center gap-1 text-ember"><RotateCw size={13} /> Retry</button></p>}
             {upload && <p className="rounded-xl bg-fg/[0.035] p-4 text-sm leading-relaxed text-muted"><strong className="font-medium text-ink">Preliminary.</strong> We confirm the final price after checking the model. Nothing is charged before you agree. Payment is arranged when we confirm.</p>}
             {cartError && <p role="alert" className="error">{cartError}</p>}
-            <button type="button" onClick={addToCart} disabled={adding || !ready || (upload && sliced.loading && !manual)} className="btn btn-primary w-full"><ShoppingBag size={17} /> {adding ? "Saving…" : "Add to cart"} <Arrow /></button>
+            <button type="button" onClick={addToCart} disabled={adding || !ready} className="btn btn-primary w-full"><ShoppingBag size={17} /> {adding ? "Saving…" : "Add to cart"} <Arrow /></button>
             <p className="text-center text-xs text-muted">You’ll enter your delivery details in the cart.</p>
           </div>
         </aside>

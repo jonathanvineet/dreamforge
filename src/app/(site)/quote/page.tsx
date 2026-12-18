@@ -23,7 +23,7 @@ export default function QuotePage() {
       <PageHero
         eyebrow="3D print quote"
         title="Upload a model. See the price."
-        lead="Our slicer measures the filament and print time for your settings and prices it on the spot. We check every model before printing and confirm the final price with you."
+        lead="We measure your model against our own printer settings and price the filament and print time on the spot. We check every model before printing and confirm the final price with you."
         shape="printer"
         className="quote-hero"
       />

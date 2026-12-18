@@ -5,17 +5,19 @@ import { Box, Layers, Loader2, Maximize2, Rotate3D, RotateCw } from "lucide-reac
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { measureGeometry, type PrintGeometry } from "@/lib/printEstimate";
 
 export interface ModelMetrics {
   dimX: number;
   dimY: number;
   dimZ: number;
   volumeCm3?: number;
+  /** STL only: what the print estimate needs. */
+  print?: PrintGeometry;
 }
 
 interface ModelViewer3DProps {
   file: File;
-  infillPercent: number;
   filamentColor: string;
   onMetricsComputed: (metrics: ModelMetrics) => void;
 }
@@ -30,22 +32,12 @@ function loadStl(buffer: ArrayBuffer, material: THREE.Material) {
     throw new Error("Invalid STL geometry");
   }
   geometry.computeVertexNormals();
-
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const origin = new THREE.Vector3().fromBufferAttribute(positions, 0);
-  let volume = 0;
-  for (let i = 0; i < positions.count; i += 3) {
-    a.fromBufferAttribute(positions, i).sub(origin);
-    b.fromBufferAttribute(positions, i + 1).sub(origin);
-    c.fromBufferAttribute(positions, i + 2).sub(origin);
-    volume += a.dot(b.cross(c)) / 6;
-  }
+  const print = measureGeometry(positions);
 
   return {
     model: new THREE.Mesh(geometry, material),
-    volumeCm3: Math.max(0.1, Math.round(Math.abs(volume) / 100) / 10),
+    volumeCm3: Math.max(0.1, Math.round(print.volume / 100) / 10),
+    print,
     dispose: () => geometry.dispose(),
   };
 }
@@ -54,10 +46,10 @@ async function loadPreview(file: File, material: THREE.MeshStandardMaterial) {
   const buffer = await file.arrayBuffer();
   if (file.name.toLowerCase().endsWith(".stl")) return loadStl(buffer, material);
   const { parse3mfPreview } = await import("@/lib/preview3mf");
-  return { ...parse3mfPreview(buffer, material), volumeCm3: undefined };
+  return { ...parse3mfPreview(buffer, material), volumeCm3: undefined, print: undefined };
 }
 
-export function ModelViewer3D({ file, infillPercent, filamentColor, onMetricsComputed }: ModelViewer3DProps) {
+export function ModelViewer3D({ file, filamentColor, onMetricsComputed }: ModelViewer3DProps) {
   const supported = /\.(stl|3mf)$/i.test(file.name);
   const container = useRef<HTMLDivElement>(null);
   const viewport = useRef<{
@@ -88,7 +80,7 @@ export function ModelViewer3D({ file, infillPercent, filamentColor, onMetricsCom
 
     async function initialize(element: HTMLDivElement) {
       try {
-        const { model, volumeCm3, dispose } = await loadPreview(file, material);
+        const { model, volumeCm3, print, dispose } = await loadPreview(file, material);
         if (disposed) { dispose(); return; }
         releaseModel = dispose;
         modelRef.current = model;
@@ -102,6 +94,7 @@ export function ModelViewer3D({ file, infillPercent, filamentColor, onMetricsCom
           dimY: Math.round(size.y * 10) / 10,
           dimZ: Math.round(size.z * 10) / 10,
           volumeCm3,
+          print,
         };
         setMetrics(measurements);
         onMetricsComputed(measurements);
@@ -263,7 +256,7 @@ export function ModelViewer3D({ file, infillPercent, filamentColor, onMetricsCom
         <dl className="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 px-4 py-4 text-xs sm:px-5">
           <div><dt className="text-zinc-400">Dimensions</dt><dd className="mono">{metrics.dimX} × {metrics.dimY} × {metrics.dimZ} mm</dd></div>
           {metrics.volumeCm3 !== undefined && (
-            <div><dt className="text-zinc-400">Est. weight</dt><dd className="mono">~{Math.max(1, Math.round(metrics.volumeCm3 * 1.24 * (infillPercent / 100 + 0.16)))} g</dd></div>
+            <div><dt className="text-zinc-400">Volume</dt><dd className="mono">{metrics.volumeCm3} cm³</dd></div>
           )}
         </dl>
       )}

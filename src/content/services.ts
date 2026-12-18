@@ -549,7 +549,7 @@ export const SERVICES: Service[] = [
     faqs: [
       {
         q: "How is the price calculated?",
-        a: "Upload an STL and our slicer measures the material and print time for your settings. That gives a preliminary price, confirmed after we review the model.",
+        a: "Upload an STL and we measure the material and print time against our own printer settings. That gives a preliminary price, confirmed after we review the model.",
       },
       {
         q: "Can I order one part, or a hundred?",
