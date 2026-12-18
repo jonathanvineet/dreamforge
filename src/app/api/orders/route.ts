@@ -35,11 +35,11 @@ function readOrder(input: unknown) {
   const name = text(contact.name, 100, 2);
   const phone = text(contact.phone, 18, 8);
   const email = text(contact.email, 254);
-  const street = text(contact.street, 300, 5);
-  const city = text(contact.city, 100, 2);
-  const pin = text(contact.pin, 6, 6);
+  const street = text(contact.street, 300);
+  const city = text(contact.city, 100);
+  const pin = text(contact.pin, 6);
   const notes = text(contact.notes, 1000);
-  if (!/^[+()\d\s-]+$/.test(phone) || phone.replace(/\D/g, "").length < 8 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || !/^\d{6}$/.test(pin)) {
+  if (!/^[+()\d\s-]+$/.test(phone) || phone.replace(/\D/g, "").length < 8 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (pin && !/^\d{6}$/.test(pin))) {
     throw new OrderError("Check your phone number, email and PIN code.");
   }
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_CART_LINES) throw new OrderError(`Orders can have 1 to ${MAX_CART_LINES} items.`);
@@ -157,7 +157,7 @@ export async function POST(request: Request) {
     const { error: insertError } = await supabase.from("orders").insert({
       id, type: "website_order", order_mode: "cart", status: "pending",
       customer_name: contact.name, customer_phone: contact.phone, customer_email: contact.email || null,
-      delivery_address: `${contact.street}, ${contact.city} – PIN ${contact.pin}`,
+      delivery_address: [contact.street, contact.city, contact.pin && `PIN ${contact.pin}`].filter(Boolean).join(", ") || null,
       item_description: lines.map((line) => line.split("\n")[0]).join("\n"),
       notes: [contact.notes, needsReview ? `Price pending review. Priced shop items subtotal: ₹${subtotal}.` : "", ...lines].filter(Boolean).join("\n\n"),
       quoted_price: needsReview ? 0 : subtotal + shopShipping(subtotal),

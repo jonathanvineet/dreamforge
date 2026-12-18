@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Box, Check, CheckCircle2, Copy, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { Box, Check, CheckCircle2, Copy, ExternalLink, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
 import { Arrow } from "@/components/site/ui";
@@ -154,15 +154,14 @@ export function CartCheckout() {
         </section>
 
         <section aria-labelledby="delivery" className="grid gap-5 rounded-[24px] border border-line-strong bg-surface p-5 sm:p-7">
-          <h2 id="delivery" className="h3">Contact and delivery</h2>
+          <div className="grid gap-1"><h2 id="delivery" className="h3">Contact details</h2><p className="text-sm text-muted">We only need your name and number. We’ll confirm delivery when we call.</p></div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field name="name" label="Full name" autoComplete="name" minLength={2} maxLength={100} />
             <Field name="phone" label="Phone or WhatsApp" type="tel" autoComplete="tel" minLength={8} maxLength={18} />
             <Field name="email" label="Email" type="email" autoComplete="email" maxLength={254} optional />
-            <Field name="pin" label="PIN code" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} />
+            <Field name="pin" label="PIN code" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} optional />
           </div>
-          <Field name="street" label="Street address" autoComplete="street-address" minLength={5} maxLength={300} />
-          <Field name="city" label="City and state" autoComplete="address-level2" minLength={2} maxLength={100} />
+          <Field name="street" label="Delivery address" autoComplete="street-address" maxLength={300} optional placeholder="Or share it when we call" />
           <div className="field"><label htmlFor="cart-notes">Order notes <span className="text-muted">(optional)</span></label><textarea name="notes" id="cart-notes" className="input !min-h-[90px]" maxLength={1000} placeholder="Delivery instructions, a deadline, or anything we should know about the print." /></div>
         </section>
       </div>
@@ -205,11 +204,12 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
   const steps = [
     reviewed ? "We check your model and confirm the final price." : "We confirm stock, colour and delivery to your PIN.",
     `We call or WhatsApp you on ${contact.phone} to arrange payment.`,
-    `We print it and ship to ${contact.pin}.`,
+    contact.pin ? `We print it and ship to ${contact.pin}.` : "We print it and confirm delivery with you.",
   ];
+  const summaryPath = `/order/${order.id}`;
 
   async function copy() {
-    try { await navigator.clipboard.writeText(order.id); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* Clipboard blocked; the reference is still visible. */ }
+    try { await navigator.clipboard.writeText(new URL(summaryPath, window.location.origin).href); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* Clipboard blocked; the link is still on the page. */ }
   }
 
   return (
@@ -222,8 +222,8 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
         </div>
         <div className="flex items-center gap-4 rounded-2xl border border-line-strong bg-surface px-5 py-3">
           <div><p className="text-xs text-muted">Order reference</p><p className="mono text-lg tracking-wide text-ink">#{reference}</p></div>
-          <button type="button" onClick={copy} className="flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-xs text-muted hover:text-ink" aria-label="Copy full order reference">
-            {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied" : "Copy"}
+          <button type="button" onClick={copy} className="flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-xs text-muted hover:text-ink" aria-label="Copy link to the order summary">
+            {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Link copied" : "Copy link"}
           </button>
         </div>
       </header>
@@ -257,7 +257,7 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
           <h2 id="placed-delivery" className="text-lg font-medium">Delivery</h2>
           <dl className="grid gap-4 text-sm">
             <div className="grid gap-1"><dt className="text-xs text-muted">Contact</dt><dd>{contact.name} · {contact.phone}{contact.email ? <span className="block break-all text-muted">{contact.email}</span> : null}</dd></div>
-            <div className="grid gap-1"><dt className="text-xs text-muted">Address</dt><dd className="line-clamp-3 break-words">{contact.street}, {contact.city} – {contact.pin}</dd></div>
+            <div className="grid gap-1"><dt className="text-xs text-muted">Address</dt><dd className="line-clamp-3 break-words">{[contact.street, contact.pin].filter(Boolean).join(" – ") || <span className="text-muted">We’ll confirm it when we call.</span>}</dd></div>
             {contact.notes?.trim() && <div className="grid gap-1"><dt className="text-xs text-muted">Notes</dt><dd className="line-clamp-2 break-words">{contact.notes}</dd></div>}
           </dl>
         </section>
@@ -276,7 +276,8 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link href="/shop" className="btn btn-primary">Continue shopping <Arrow /></Link>
+        <Link href={summaryPath} className="btn btn-primary">View order summary <ExternalLink size={16} /></Link>
+        <Link href="/shop" className="btn btn-ghost">Continue shopping</Link>
         <Link href="/quote" className="btn btn-ghost">Start another print</Link>
       </div>
     </div>
