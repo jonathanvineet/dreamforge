@@ -64,19 +64,25 @@ export function measureGeometry(positions: BufferAttribute | InterleavedBufferAt
     if (z > maxZ) maxZ = z;
   }
   const ox = positions.getX(0), oy = positions.getY(0), oz = positions.getZ(0);
-  let volume = 0, sideArea = 0, topArea = 0, bottomArea = 0, bedArea = 0, supportVolume = 0;
-  for (let i = 0; i < positions.count; i += 3) {
-    const ax = positions.getX(i) - ox, ay = positions.getY(i) - oy, az = positions.getZ(i) - oz;
-    const bx = positions.getX(i + 1) - ox, by = positions.getY(i + 1) - oy, bz = positions.getZ(i + 1) - oz;
-    const cx = positions.getX(i + 2) - ox, cy = positions.getY(i + 2) - oy, cz = positions.getZ(i + 2) - oz;
+  const at = (i: number) => [positions.getX(i) - ox, positions.getY(i) - oy, positions.getZ(i) - oz];
+  // Signed volume first: a mesh exported with inverted normals comes out negative, and then every face's "up" is
+  // really "down". Knowing that before classifying keeps the bed contact and overhangs (support) right too.
+  let volume = 0;
+  for (let i = 0; i + 2 < positions.count; i += 3) {
+    const [ax, ay, az] = at(i), [bx, by, bz] = at(i + 1), [cx, cy, cz] = at(i + 2);
     volume += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6;
+  }
+  const outward = volume < 0 ? -1 : 1;
+  let sideArea = 0, topArea = 0, bottomArea = 0, bedArea = 0, supportVolume = 0;
+  for (let i = 0; i + 2 < positions.count; i += 3) {
+    const [ax, ay, az] = at(i), [bx, by, bz] = at(i + 1), [cx, cy, cz] = at(i + 2);
     // Face normal from the edges; its length is twice the triangle's area.
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const twice = Math.hypot(nx, ny, nz);
     if (!twice) continue;
     const area = twice / 2;
-    const cosZ = nz / twice;
+    const cosZ = outward * nz / twice;
     sideArea += area * Math.sqrt(Math.max(0, 1 - cosZ * cosZ));
     if (cosZ > 0) topArea += area * cosZ;
     else bottomArea -= area * cosZ;
@@ -84,8 +90,6 @@ export function measureGeometry(positions: BufferAttribute | InterleavedBufferAt
     if (cosZ < -0.98 && lift < 0.3) bedArea += area;
     else if (cosZ < OVERHANG_NZ && lift > 0.5) supportVolume += area * -cosZ * lift;
   }
-  // A mesh with inverted normals gives a negative volume; the skins are symmetric so swap them back.
-  if (volume < 0) [topArea, bottomArea] = [bottomArea, topArea];
   return { volume: Math.abs(volume), sideArea, topArea, bottomArea, bedArea, supportVolume, height: maxZ - minZ };
 }
 
