@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { CheckCircle2, Clock, Package } from "lucide-react";
-import { UUID_RE } from "@/lib/cart";
-import { inr } from "@/components/site/CartDrawer";
+import { inr, UUID_RE } from "@/lib/cart";
 import { Arrow } from "@/components/site/ui";
 import { CopyLink } from "./CopyLink";
 

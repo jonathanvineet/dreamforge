@@ -44,3 +44,6 @@ export function cartLinePrice(item: CartItem): number | null {
 }
 
 export const shopShipping = (subtotal: number) => subtotal > 500 || subtotal === 0 ? 0 : 79;
+
+/** ₹1,234 — usable on the server and in the browser (CartDrawer re-exports it). */
+export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;

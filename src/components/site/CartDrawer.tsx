@@ -8,7 +8,9 @@ import { useCart } from "@/context/CartContext";
 import { cartLinePrice, MAX_QUANTITY } from "@/lib/cart";
 import { Arrow } from "./ui";
 
-export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+import { inr } from "@/lib/cart";
+
+export { inr }; // (lives in lib/cart so server pages can use it too)
 
 export function CartDrawer() {
   const { items, isOpen, closeDrawer, subtotal, removeItem, updateItem } = useCart();
