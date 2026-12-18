@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { CheckCircle2, Clock, Package } from "lucide-react";
 import { inr, UUID_RE } from "@/lib/cart";
+import { isDay, prettyDay } from "@/lib/schedule";
 import { Arrow } from "@/components/site/ui";
 import { CopyLink } from "./CopyLink";
 
@@ -70,6 +71,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const pin = String(order.delivery_address ?? "").match(/PIN (\d{6})/)?.[1];
   const reference = id.slice(0, 8).toUpperCase();
   const done = ["delivered", "completed"].includes(status);
+  const dates = [isDay(order.due_date) && `Need it by ${prettyDay(order.due_date)}`, isDay(order.earliest_date) && `Deliver no earlier than ${prettyDay(order.earliest_date)}`].filter(Boolean).join(" · ");
 
   return (
     <section className="bg-ground pb-[var(--rhythm)] pt-28 sm:pt-32 lg:pt-36" aria-labelledby="order-title">
@@ -87,7 +89,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
         <div className="flex items-start gap-4 rounded-[22px] border border-line-strong bg-surface p-5 sm:p-6">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ember-soft text-ember">{done ? <CheckCircle2 size={19} /> : <Clock size={19} />}</span>
-          <div className="grid gap-1"><p className="font-medium">{state.label}</p><p className="text-sm text-muted">{state.note}</p></div>
+          <div className="grid gap-1"><p className="font-medium">{state.label}</p><p className="text-sm text-muted">{state.note}</p>{dates && !done && <p className="text-sm">{dates}</p>}</div>
         </div>
 
         <section aria-labelledby="order-items" className="rounded-[22px] border border-line-strong bg-surface p-5 sm:p-6">

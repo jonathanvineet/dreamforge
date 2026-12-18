@@ -10,6 +10,8 @@ import { Arrow } from "@/components/site/ui";
 import { cartLinePrice, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
 import { getCartFile } from "@/lib/cartFiles";
 import { uploadToSignedUrlWithProgress } from "@/lib/supabase";
+import { cartHours } from "@/lib/schedule";
+import { DeliveryDates } from "./DeliveryDates";
 
 interface OrderResponse {
   id?: string;
@@ -29,6 +31,7 @@ export function CartCheckout() {
   const hasCustom = items.some((item) => item.custom);
   const manual = items.some((item) => cartLinePrice(item) === null);
   const shipping = hasCustom ? null : shopShipping(subtotal);
+  const printHours = cartHours(items.map((item) => ({ quantity: item.quantity, hours: item.custom?.kind === "model" ? item.custom.estimateHours : null })));
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -174,6 +177,8 @@ export function CartCheckout() {
           <Field name="street" label="Delivery address" autoComplete="street-address" maxLength={300} optional placeholder="Or share it when we call" />
           <div className="field"><label htmlFor="cart-notes">Order notes <span className="text-muted">(optional)</span></label><textarea name="notes" id="cart-notes" className="input !min-h-[90px]" maxLength={1000} placeholder="Delivery instructions, a deadline, or anything we should know about the print." /></div>
         </section>
+
+        <DeliveryDates hours={printHours} disabled={!!progress} />
       </div>
 
       <aside className="grid gap-5 rounded-[24px] border border-line-strong bg-surface p-6 sm:p-8 lg:sticky lg:top-28 lg:col-span-5">

@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_QUANTITY, MODEL_BUCKET, shopLineTotal, shopShipping, UUID_RE, type FilamentColor } from "@/lib/cart";
 import { ALLOWED_EXTENSIONS, MAX_FILE_SIZE_BYTES, sanitizeFilename } from "@/lib/fileValidator";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
+import { dropQueueCache, loadQueue } from "@/lib/queue";
+import { cartHours, checkDates, prettyDay } from "@/lib/schedule";
 
 class OrderError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -41,6 +43,8 @@ function readOrder(input: unknown) {
   const city = text(contact.city, 100);
   const pin = text(contact.pin, 6);
   const notes = text(contact.notes, 1000);
+  const due = text(contact.due, 10) || null;          // "need it by" (YYYY-MM-DD), checked against the queue on submit
+  const earliest = text(contact.earliest, 10) || null; // "deliver no earlier than"
   if ((email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (pin && !/^\d{6}$/.test(pin))) {
     throw new OrderError("Check your email and PIN code.");
   }
@@ -80,7 +84,7 @@ function readOrder(input: unknown) {
     return { ...options, kind: "model" as const, filename, bytes, infill, estimate, source, estimateGrams, estimateHours, path: `${id}/${lineId}${extension}` };
   });
   if (new Set(items.map((item) => item.lineId)).size !== items.length) throw new OrderError("The cart contains duplicate items.");
-  return { id, contact: { name, phone, email, street, city, pin, notes }, items, action: body.action };
+  return { id, contact: { name, phone, email, street, city, pin, notes, due, earliest }, items, action: body.action };
 }
 
 export async function POST(request: Request) {
@@ -133,6 +137,11 @@ export async function POST(request: Request) {
       if (signed.error) throw signed.error;
       uploads.push({ id: item.lineId, path: item.path, token: signed.data.token });
     }
+    const hours = cartHours(items.map((item) => ({ quantity: item.quantity, hours: item.kind === "model" ? item.estimateHours : null })));
+    if (contact.due || contact.earliest) {  // before anything is uploaded, and again on submit (the queue may have moved)
+      const problem = checkDates(await loadQueue(), hours, contact.due, contact.earliest);
+      if (problem) throw new OrderError(problem, 409);
+    }
     if (action === "prepare") return NextResponse.json({ uploads });
 
     let subtotal = 0;
@@ -156,14 +165,22 @@ export async function POST(request: Request) {
       else subtotal += shopLineTotal(product.base_price, item.finish, item.colour, item.quantity);
       return `${item.quantity} × ${product.title} (${settings}) [${item.lineId}]`;
     });
-    const { error: insertError } = await supabase.from("orders").insert({
-      id, type: "website_order", order_mode: "cart", status: "pending",
+    const dates = [contact.due && `Need it by ${prettyDay(contact.due)}`, contact.earliest && `Deliver no earlier than ${prettyDay(contact.earliest)}`].filter(Boolean).join(". ");
+    const row = {
+      id, type: "website_order", order_mode: "cart", status: "pending", print_hours: hours,
+      due_date: contact.due, earliest_date: contact.earliest,
       customer_name: contact.name, customer_phone: contact.phone, customer_email: contact.email || null,
       delivery_address: [contact.street, contact.city, contact.pin && `PIN ${contact.pin}`].filter(Boolean).join(", ") || null,
       item_description: lines.map((line) => line.split("\n")[0]).join("\n"),
-      notes: [contact.notes, needsReview ? `Price pending review. Priced shop items subtotal: ₹${subtotal}.` : "", ...lines].filter(Boolean).join("\n\n"),
+      notes: [contact.notes, dates, needsReview ? `Price pending review. Priced shop items subtotal: ₹${subtotal}.` : "", ...lines].filter(Boolean).join("\n\n"),
       quoted_price: needsReview ? 0 : subtotal + shopShipping(subtotal),
-    });
+    };
+    let { error: insertError } = await supabase.from("orders").insert(row);
+    if (insertError && /earliest_date/.test(insertError.message)) {  // migration not run yet: the date is still in the notes
+      const { earliest_date: _skip, ...rest } = row;
+      ({ error: insertError } = await supabase.from("orders").insert(rest));
+    }
+    dropQueueCache();
     if (insertError) {
       const { data: saved } = await supabase.from("orders").select("id").eq("id", id).eq("type", "website_order").eq("order_mode", "cart").maybeSingle();
       if (!saved) throw insertError;
