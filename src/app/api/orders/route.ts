@@ -71,7 +71,11 @@ function readOrder(input: unknown) {
     const estimate = custom.estimateUnit !== null && custom.estimateUnit !== undefined
       ? integer(custom.estimateUnit, 0, 10_000_000) : null;
     const source = custom.source === "slicer" ? "slicer" : "browser";
-    return { ...options, kind: "model" as const, filename, bytes, infill, estimate, source, path: `${id}/${lineId}${extension}` };
+    const metric = (value: unknown, max: number) =>
+      typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max ? value : null;
+    const estimateGrams = metric(custom.estimateGrams, 1_000_000);
+    const estimateHours = metric(custom.estimateHours, 100_000);
+    return { ...options, kind: "model" as const, filename, bytes, infill, estimate, source, estimateGrams, estimateHours, path: `${id}/${lineId}${extension}` };
   });
   if (new Set(items.map((item) => item.lineId)).size !== items.length) throw new OrderError("The cart contains duplicate items.");
   return { id, contact: { name, phone, email, street, city, pin, notes }, items, action: body.action };
@@ -137,7 +141,9 @@ export async function POST(request: Request) {
       if (item.kind === "model") {
         needsReview = true;
         const estimate = item.estimate === null ? "" : `\nWebsite estimate: ₹${item.estimate * item.quantity} (${item.source}, before shipping, pending verification)`;
-        return `${item.quantity} × ${item.filename} (${settings}, ${item.infill}% infill)\nModel file: ${MODEL_BUCKET}/${item.path}${estimate}`;
+        const metrics = item.estimate !== null && item.estimateGrams !== null && item.estimateHours !== null
+          ? `\nWebsite metrics: ${(item.estimateGrams * item.quantity).toFixed(2)} g, ${(item.estimateHours * item.quantity).toFixed(2)} h` : "";
+        return `${item.quantity} × ${item.filename} (${settings}, ${item.infill}% infill)\nModel file: ${MODEL_BUCKET}/${item.path}${estimate}${metrics}`;
       }
       if (item.kind === "design") {
         needsReview = true;

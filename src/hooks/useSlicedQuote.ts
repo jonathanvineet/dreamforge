@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { requestSlicedQuote, type SliceOptions, type SlicedQuote } from "../lib/quoteApi";
+import { quoteApiOrigin, requestSlicedQuote, type SliceOptions, type SlicedQuote } from "../lib/quoteApi";
 
-const API_URL = process.env.NEXT_PUBLIC_QUOTE_API_URL?.trim() ?? "";
+const API_URL = quoteApiOrigin(process.env.NEXT_PUBLIC_QUOTE_API_URL);
 type State = { file: File | null; signature: string; result: SlicedQuote | null; loading: boolean; error: string | null };
 
 export function useSlicedQuote(file: File | null, options: SliceOptions, enabled: boolean) {

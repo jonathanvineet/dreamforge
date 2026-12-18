@@ -1,3 +1,16 @@
+/** Accept a deployment hostname or a complete HTTP(S) origin. */
+export function quoteApiOrigin(value: string | undefined): string {
+  const configured = value?.trim();
+  if (!configured) return "";
+  try {
+    const url = new URL(configured.includes("://") ? configured : "https://" + configured);
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) return "";
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+
 export interface SliceOptions {
   infill: number;
   layer_height: string;

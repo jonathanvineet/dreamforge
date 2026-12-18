@@ -1,8 +1,9 @@
 import { MAX_FILE_SIZE_BYTES } from "@/lib/fileValidator";
+import { quoteApiOrigin } from "@/lib/quoteApi";
 
 // Keep the upstream fixed by the deployment. The browser supplies only the model and print settings.
 export async function POST(request: Request) {
-  const configured = process.env.NEXT_PUBLIC_QUOTE_API_URL?.trim();
+  const configured = quoteApiOrigin(process.env.NEXT_PUBLIC_QUOTE_API_URL);
   if (!configured) return Response.json({ success: false }, { status: 503 });
 
   const contentType = request.headers.get("content-type");

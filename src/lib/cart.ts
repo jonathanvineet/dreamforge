@@ -13,7 +13,7 @@ export const MAX_CART_LINES = 20;
 export const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
 export type CustomPrint =
-  | { kind: "model"; filename: string; bytes: number; infill: number; estimateUnit: number | null; source: "browser" | "slicer" | "review" }
+  | { kind: "model"; filename: string; bytes: number; infill: number; estimateUnit: number | null; estimateGrams?: number; estimateHours?: number; source: "browser" | "slicer" | "review" }
   | { kind: "design"; brief: string; size: string };
 
 export interface CartItem {

@@ -42,7 +42,7 @@ function browserEstimate(volume: number, infill: number, layer: LayerHeight, fin
   const hours = Math.max(1, (volume * fraction * mult) / 14);
   const fee = FINISHES.find((option) => option.value === finish)?.fee ?? 0;
   const unit = Math.round((grams * 6.5 + hours * 25 + 75 + fee + (colour === "special" ? 60 : 0)) * mult);
-  return { grams, printTime: `~${Math.round(hours * 10) / 10} h`, unit };
+  return { grams, hours, printTime: `~${Math.round(hours * 10) / 10} h`, unit };
 }
 
 export function Quote() {
@@ -76,7 +76,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
   const big = metrics && Math.max(metrics.dimX, metrics.dimY, metrics.dimZ) > 250;
   const sliced = useSlicedQuote(file, { infill, layer_height: layer, filament_color: colour, finish, quantity: qty }, upload);
   const price = sliced.result
-    ? { grams: sliced.result.metrics.filament_grams, printTime: sliced.result.metrics.print_time_formatted, unit: sliced.result.pricing.unit_price }
+    ? { grams: sliced.result.metrics.filament_grams, hours: sliced.result.metrics.print_time_hours, printTime: sliced.result.metrics.print_time_formatted, unit: sliced.result.pricing.unit_price }
     : metrics?.volumeCm3 === undefined ? null : browserEstimate(metrics.volumeCm3, infill, layer, finish, colour);
   const manual = !!file && (!check?.isSTL || !!big);
   const showEstimate = upload && !manual && price;
@@ -105,7 +105,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
       if (upload && file && check) {
         await saveCartFile(id, file);
         const estimateUnit = showEstimate ? showEstimate.unit : null;
-        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, source: estimateUnit === null ? "review" : sliced.result ? "slicer" : "browser" };
+        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : sliced.result ? "slicer" : "browser" };
       } else {
         custom = { kind: "design", brief: brief.trim(), size: size.trim() };
       }
