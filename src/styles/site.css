@@ -268,3 +268,28 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .forge-ch .rest, .forge-ch.is-on .rest { transform: none; transition: opacity .2s; }
   .forge.struck .forge-ch.is-on .forge-title { animation: none; }
 }
+
+/* Checkout button while an order is sent: the upload is printed onto the button. Layers stack from the bed up to
+   --p (0–100), a nozzle sweeps along the newest layer, and the label flips colour where the print covers it. */
+.print-btn { position: relative; isolation: isolate; overflow: visible; background: transparent; box-shadow: none; cursor: progress; }
+.print-btn:hover { background: transparent; box-shadow: none; }
+.print-btn__bed { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; background: var(--raised); box-shadow: inset 0 0 0 1px var(--ember-soft); }
+.print-btn__fill {
+  position: absolute; inset: auto 0 0 0; height: calc(var(--p) * 1%);
+  background: repeating-linear-gradient(to top, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px), var(--ember);
+  box-shadow: inset 0 2px 0 rgb(255 214 190 / 0.75); /* the fresh, still-hot layer */
+  transition: height .3s cubic-bezier(.22,1,.36,1);
+}
+.print-btn__label { position: relative; display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.print-btn__label--on { position: absolute; inset: 0; justify-content: center; color: var(--ember-ink); clip-path: inset(calc((100 - var(--p)) * 1%) 0 0 0); transition: clip-path .3s cubic-bezier(.22,1,.36,1); }
+.print-btn__gantry { position: absolute; left: 7%; right: 7%; bottom: calc(var(--p) * 1%); height: 0; pointer-events: none; transition: bottom .3s cubic-bezier(.22,1,.36,1); }
+.print-btn__nozzle { position: absolute; bottom: 0; left: 0; width: 22px; margin-left: -11px; animation: nozzle-sweep 1.5s cubic-bezier(.45,0,.55,1) infinite alternate; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.35)); }
+.print-btn__nozzle svg { display: block; }
+.print-btn__tip { animation: nozzle-glow .5s ease-in-out infinite alternate; }
+@keyframes nozzle-sweep { from { left: 0; } to { left: 100%; } }
+@keyframes nozzle-glow { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .print-btn__nozzle { animation: none; left: 50%; }
+  .print-btn__tip { animation: none; }
+  .print-btn__fill, .print-btn__label--on, .print-btn__gantry { transition: none; }
+}

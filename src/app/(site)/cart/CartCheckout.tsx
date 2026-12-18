@@ -82,6 +82,7 @@ export function CartCheckout() {
           done += file.size;
           setSent({ loaded: done, total });
         }
+        setSent((current) => ({ loaded: current?.total ?? 1, total: current?.total ?? 1 }));
         setProgress("Saving your order…");
         result = await call("submit");
       }
@@ -172,28 +173,47 @@ export function CartCheckout() {
         </dl>
         <p className="border-t border-line pt-4 text-sm text-muted">We’ll contact you to confirm the order and arrange payment.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={!!progress} className="btn btn-primary w-full">{progress ? "Placing order…" : "Place order"} <Arrow /></button>
-        {progress && (sent ? <UploadProgress label={progress} {...sent} /> : <p className="text-sm text-muted" role="status">{progress}</p>)}
+        {progress ? <PrintingButton label={progress} sent={sent} /> : <button type="submit" className="btn btn-primary w-full">Place order <Arrow /></button>}
         <Link href="/quote" className="link mx-auto text-sm">Add another print</Link>
       </aside>
     </form>
   );
 }
 
-function UploadProgress({ label, loaded, total }: { label: string; loaded: number; total: number }) {
-  const percent = total ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+function PrintingButton({ label, sent }: { label: string; sent: { loaded: number; total: number } | null }) {
+  const percent = sent?.total ? Math.min(100, Math.round((sent.loaded / sent.total) * 100)) : 0;
+  const saving = label.startsWith("Saving");
+  const text = saving ? "Saving order…" : sent ? `Printing ${percent}%` : "Heating up…";
   const mb = (bytes: number) => (bytes / 1_048_576).toFixed(bytes < 10_485_760 ? 1 : 0);
   return (
-    <div className="grid gap-2" role="status">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0 truncate text-muted">{percent === 100 ? "Upload complete" : label}</span>
-        <span className="mono shrink-0 text-ink">{percent}%</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-fg/[0.08]" role="progressbar" aria-label="Model upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-        <div className="h-full rounded-full bg-ember transition-[width] duration-200 ease-out motion-reduce:transition-none" style={{ width: `${percent}%` }} />
-      </div>
-      <p className="mono text-xs text-muted">{mb(loaded)} of {mb(total)} MB</p>
+    <div className="grid gap-3 pt-2">
+      <button type="submit" disabled aria-busy="true" className="btn btn-primary print-btn w-full" style={{ "--p": saving ? 100 : percent } as React.CSSProperties}>
+        <span className="print-btn__bed" aria-hidden="true"><span className="print-btn__fill" /></span>
+        <span className="print-btn__label">{text}</span>
+        <span className="print-btn__label print-btn__label--on" aria-hidden="true">{text}</span>
+        <span className="print-btn__gantry" aria-hidden="true"><span className="print-btn__nozzle"><Nozzle /></span></span>
+      </button>
+      <p className="flex justify-between gap-3 text-sm text-muted" role="status">
+        <span className="min-w-0 truncate">{label}</span>
+        {sent && !saving && <span className="mono shrink-0 text-xs">{mb(sent.loaded)} / {mb(sent.total)} MB</span>}
+      </p>
     </div>
+  );
+}
+
+/** Hotend: heat sink, heater block and a glowing brass tip, drawn tip-down so (11, 26) sits on the newest layer. */
+function Nozzle() {
+  return (
+    <svg width="22" height="26" viewBox="0 0 22 26">
+      <rect x="4" y="0" width="14" height="2.2" rx="1" fill="#8d9098" />
+      <rect x="4" y="3.4" width="14" height="2.2" rx="1" fill="#8d9098" />
+      <rect x="4" y="6.8" width="14" height="2.2" rx="1" fill="#8d9098" />
+      <rect x="9.5" y="9" width="3" height="3" fill="#6d7078" />
+      <rect x="2" y="12" width="18" height="6.5" rx="1.5" fill="#c9ccd3" />
+      <rect x="2" y="16.6" width="18" height="1.9" rx=".9" fill="#a3a6ae" />
+      <path d="M7 18.5h8l-2.6 5.6h-2.8z" fill="#d9a441" />
+      <circle className="print-btn__tip" cx="11" cy="24.8" r="1.6" fill="#ffb27a" />
+    </svg>
   );
 }
 
