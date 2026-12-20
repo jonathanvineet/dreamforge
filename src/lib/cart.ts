@@ -20,7 +20,7 @@ export type TeamSetting = typeof TEAM_SETTINGS[number];
 export const TEAM_LABEL: Record<TeamSetting, string> = { colour: "colour", infill: "infill", layer: "layer height", finish: "finish" };
 
 export type CustomPrint =
-  | { kind: "model"; filename: string; bytes: number; infill: number; estimateUnit: number | null; estimateGrams?: number; estimateHours?: number; source: "browser" | "slicer" | "review"; team?: TeamSetting[] }
+  | { kind: "model"; filename: string; bytes: number; originalBytes?: number; infill: number; estimateUnit: number | null; estimateGrams?: number; estimateHours?: number; source: "browser" | "slicer" | "review"; team?: TeamSetting[] }
   | { kind: "design"; brief: string; size: string; photo?: { filename: string; bytes: number }; team?: TeamSetting[] };
 
 /** "Team picks colour, infill and finish", or "" when the customer chose everything. */

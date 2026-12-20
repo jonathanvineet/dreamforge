@@ -9,6 +9,7 @@ import { estimatePrint, fitsBed } from "@/lib/printEstimate";
 import { ALLOWED_EXTENSIONS, formatBytes, sanitizeFilename, validate3DFile } from "@/lib/fileValidator";
 import { MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, teamPicksText, type CartItem, type TeamSetting, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
 import { saveCartFile } from "@/lib/cartFiles";
+import { MAX_UPLOAD_BYTES, packModel, packPhoto } from "@/lib/packFile";
 import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
 import { Arrow } from "@/components/site/ui";
@@ -70,6 +71,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
     return () => URL.revokeObjectURL(url);
   }, [photo]);
   const [adding, setAdding] = useState(false);
+  const [packing, setPacking] = useState("");
   const [cartError, setCartError] = useState("");
   const addingRef = useRef(false);
   const upload = mode === "upload";
@@ -103,7 +105,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
   function pickPhoto(selected: File) {
     const name = selected.name.toLowerCase();
     if (!PHOTO_EXTENSIONS.some((extension) => name.endsWith(extension))) { setPhotoError("Choose a JPG, PNG, WebP or HEIC photo."); return; }
-    if (selected.size > MAX_PHOTO_BYTES) { setPhotoError(`That photo is ${formatBytes(selected.size)}. Photos can be up to 15 MB.`); return; }
+    if (selected.size > MAX_PHOTO_BYTES * 2) { setPhotoError(`That photo is ${formatBytes(selected.size)}. Photos can be up to 30 MB.`); return; } // (scaled down before upload)
     setPhotoError("");
     setPhoto(selected);
   }
@@ -121,12 +123,26 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
       const id = crypto.randomUUID();
       let custom: CustomPrint;
       if (upload && file && check) {
-        await saveCartFile(id, file);
+        setPacking("Packing your model…");  // compressed here, so checkout uploads a fraction of the file
+        const packed = await packModel(file);
+        if (packed.bytes > MAX_UPLOAD_BYTES) {
+          setCartError(`This model is still ${formatBytes(packed.bytes)} after packing; the limit is ${formatBytes(MAX_UPLOAD_BYTES)}. Reduce its triangle count (decimate) in your CAD tool, or send it to us on WhatsApp.`);
+          return;
+        }
+        await saveCartFile(id, packed.blob);
         const estimateUnit = showEstimate ? showEstimate.unit : null;
-        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill: use.infill, estimateUnit, ...(teamNow.length ? { team: teamNow } : {}), estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : "browser" };
+        custom = { kind: "model", filename: check.sanitizedName, bytes: packed.bytes, originalBytes: file.size, infill: use.infill, estimateUnit, ...(teamNow.length ? { team: teamNow } : {}), estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : "browser" };
       } else {
-        if (photo) await saveCartFile(id, photo); // uploaded at checkout, like a model
-        custom = { kind: "design", brief: brief.trim(), size: size.trim(), ...(teamNow.length ? { team: teamNow } : {}), ...(photo ? { photo: { filename: sanitizeFilename(photo.name), bytes: photo.size } } : {}) };
+        let photoInfo: { filename: string; bytes: number } | null = null;
+        if (photo) {  // scaled down to a sensible JPEG here, uploaded at checkout like a model
+          setPacking("Preparing your photo…");
+          const packed = await packPhoto(photo);
+          if (packed.bytes > MAX_PHOTO_BYTES) { setPhotoError(`This photo is still ${formatBytes(packed.bytes)}; photos can be up to ${formatBytes(MAX_PHOTO_BYTES)}. Try a JPG or a screenshot of it.`); return; }
+          const name = sanitizeFilename(photo.name);
+          photoInfo = { filename: packed.how === "jpeg" ? name.replace(/\.[a-z0-9]+$/i, ".jpg") : name, bytes: packed.bytes };
+          await saveCartFile(id, packed.blob);
+        }
+        custom = { kind: "design", brief: brief.trim(), size: size.trim(), ...(teamNow.length ? { team: teamNow } : {}), ...(photoInfo ? { photo: photoInfo } : {}) };
       }
       const item: Omit<CartItem, "lineTotal"> = {
         productId: id, title: custom.kind === "model" ? custom.filename : "Custom design",
@@ -140,6 +156,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
     } finally {
       addingRef.current = false;
       setAdding(false);
+      setPacking("");
     }
   }
 
@@ -174,7 +191,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                   <span className="pointer-events-none text-[18px] font-medium text-ink">
                     {drag ? "Release to load the model" : <>Drop a file here, or <span className="text-ember">choose one</span></>}
                   </span>
-                  <span id="file-formats" className="pointer-events-none max-w-[58ch] text-sm leading-relaxed text-muted">STL gets an instant price. 3MF, OBJ and STEP are priced after review. Up to 50 MB.</span>
+                  <span id="file-formats" className="pointer-events-none max-w-[58ch] text-sm leading-relaxed text-muted">STL gets an instant price. 3MF, OBJ and STEP are priced after review. Up to 50 MB; we compress it in your browser before it’s sent.</span>
                   <svg aria-hidden="true" viewBox="0 0 200 100" className="pointer-events-none absolute bottom-3 right-5 -z-10 hidden w-[23%] max-w-[156px] -rotate-12 text-ember opacity-30 sm:block" fill="currentColor">
                     <path d="M3 10 49 24l26 18 13-8 2-19 10 10 10-10 2 19 13 8 26-18L197 10l-25 38-22-3-8 23-20-8-22 29-22-29-20 8-8-23-22 3Z" fillOpacity=".17" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
                     <path d="m3 10 44 21 28 20 25 27 25-27 28-20 44-21M75 42l25 13 25-13" fill="none" stroke="currentColor" strokeWidth=".8"/>
@@ -227,7 +244,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                     <span>Add a photo or sketch, <span className="text-ember">choose one</span></span>
                   </button>
                 )}
-                <p id="photo-note" className="text-xs text-muted">A picture of the part, a sketch or something similar helps us quote faster. JPG, PNG, WebP or HEIC, up to 15 MB.</p>
+                <p id="photo-note" className="text-xs text-muted">A picture of the part, a sketch or something similar helps us quote faster. JPG, PNG, WebP or HEIC. We resize it before it’s sent.</p>
                 {photoError && <p id="photo-error" className="error" role="alert">{photoError}</p>}
               </div>
             </Step>
@@ -311,7 +328,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
             )}
             {upload && <p className="rounded-xl bg-fg/[0.035] p-4 text-sm leading-relaxed text-muted"><strong className="font-medium text-ink">Preliminary.</strong> We confirm the final price after checking the model. Nothing is charged before you agree. Payment is arranged when we confirm.</p>}
             {cartError && <p role="alert" className="error">{cartError}</p>}
-            <button type="button" onClick={addToCart} disabled={adding || !ready} className="btn btn-primary w-full"><ShoppingBag size={17} /> {adding ? "Saving…" : "Add to cart"} <Arrow /></button>
+            <button type="button" onClick={addToCart} disabled={adding || !ready} className="btn btn-primary w-full"><ShoppingBag size={17} /> {adding ? packing || "Saving…" : "Add to cart"} <Arrow /></button>
             <p className="text-center text-xs text-muted">You’ll enter your delivery details in the cart.</p>
           </div>
         </aside>

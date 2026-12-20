@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { FINISH_SURCHARGE, TEAM_SETTINGS, type TeamSetting, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, MODEL_BUCKET, PHOTO_EXTENSIONS, shopLineTotal, shopShipping, UUID_RE, type CartColour } from "@/lib/cart";
-import { ALLOWED_EXTENSIONS, MAX_FILE_SIZE_BYTES, sanitizeFilename } from "@/lib/fileValidator";
+import { ALLOWED_EXTENSIONS, sanitizeFilename } from "@/lib/fileValidator";
+import { MAX_UPLOAD_BYTES } from "@/lib/packFile";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { dropQueueCache, loadQueue } from "@/lib/queue";
 import { cartHours, checkDates, prettyDay } from "@/lib/schedule";
@@ -84,7 +85,7 @@ function readOrder(input: unknown) {
     const filename = sanitizeFilename(text(custom.filename, 100, 1));
     const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
     if (!ALLOWED_EXTENSIONS.some((format) => format === extension)) throw new OrderError("Unsupported model format.");
-    const bytes = integer(custom.bytes, 1, MAX_FILE_SIZE_BYTES);
+    const bytes = integer(custom.bytes, 1, MAX_UPLOAD_BYTES);  // the packed size: what is actually uploaded
     const infill = integer(custom.infill, 15, 100);
     if (![15, 20, 50, 100].includes(infill)) throw new OrderError("Invalid infill.");
     const estimate = custom.estimateUnit !== null && custom.estimateUnit !== undefined

@@ -17,6 +17,7 @@ async function fileTransaction<T>(mode: IDBTransactionMode, run: (store: IDBObje
   }
 }
 
-export const saveCartFile = (id: string, file: File) => fileTransaction("readwrite", (store) => store.put(file, id));
-export const getCartFile = (id: string) => fileTransaction<File | undefined>("readonly", (store) => store.get(id));
+export const saveCartFile = (id: string, file: Blob) =>  // the packed blob (src/lib/packFile.ts), not the raw file
+  fileTransaction("readwrite", (store) => store.put(file, id));
+export const getCartFile = (id: string) => fileTransaction<Blob | undefined>("readonly", (store) => store.get(id));
 export const removeCartFile = (id: string) => fileTransaction("readwrite", (store) => store.delete(id));
