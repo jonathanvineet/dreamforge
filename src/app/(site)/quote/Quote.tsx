@@ -7,7 +7,7 @@ import { AlertTriangle, ImagePlus, Minus, Plus, ShoppingBag, Sparkles, Trash2 } 
 import type { ModelMetrics } from "@/components/ModelViewer3D";
 import { estimatePrint, fitsBed } from "@/lib/printEstimate";
 import { ALLOWED_EXTENSIONS, formatBytes, sanitizeFilename, validate3DFile } from "@/lib/fileValidator";
-import { isPhoto, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, photoFilename, teamPicksText, type CartItem, type TeamSetting, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
+import { isPhoto, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, photoFilename, teamPicksText, type CartItem, type TeamSetting, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
 import { saveCartFile } from "@/lib/cartFiles";
 import { MAX_UPLOAD_BYTES, packModel, packPhoto } from "@/lib/packFile";
 import { useCart } from "@/context/CartContext";
@@ -217,7 +217,10 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
               <div className="field"><label htmlFor="size">Rough size <span className="text-muted">(optional)</span></label><input id="size" className="input" maxLength={150} value={size} onChange={(event) => setSize(event.target.value)} placeholder="About 12 × 8 × 4 cm" /></div>
               <div className="field">
                 <span className="label" id="photo-label">Reference photo <span className="text-muted">(optional)</span></span>
-                <input ref={photoInput} type="file" accept={`image/*,${PHOTO_EXTENSIONS.join(",")}`} hidden onChange={(event) => {
+                {/* A real (visually hidden, not display:none) input opened by its <label>: iOS Safari only offers Photo Library /
+                    Take Photo for a plain image/* accept, and doesn't reliably open a display:none input clicked from code. */}
+                <input ref={photoInput} id="photo-input" type="file" accept="image/*" className="sr-only" tabIndex={-1} disabled={adding}
+                  aria-labelledby="photo-label" aria-describedby={photoError ? "photo-note photo-error" : "photo-note"} onChange={(event) => {
                   const selected = event.currentTarget.files?.[0];
                   event.currentTarget.value = "";
                   if (selected) pickPhoto(selected);
@@ -228,20 +231,20 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                     <div className="grid min-w-0 flex-1 gap-2">
                       <p className="truncate text-sm">{photo.name} <span className="text-muted">· {formatBytes(photo.size)}</span></p>
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" disabled={adding} onClick={() => photoInput.current?.click()} className="btn btn-ghost btn-sm">Replace</button>
+                        <label htmlFor="photo-input" className={`btn btn-ghost btn-sm ${adding ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>Replace</label>
                         <button type="button" disabled={adding} onClick={() => { setPhoto(null); setPhotoError(""); }} className="btn btn-ghost btn-sm"><Trash2 size={14} /> Remove</button>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <button type="button" disabled={adding} aria-labelledby="photo-label" aria-describedby={photoError ? "photo-note photo-error" : "photo-note"}
-                    onClick={() => photoInput.current?.click()}
+                  <label htmlFor="photo-input" tabIndex={0} role="button" aria-labelledby="photo-label" aria-describedby={photoError ? "photo-note photo-error" : "photo-note"}
+                    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); photoInput.current?.click(); } }}
                     onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }}
                     onDrop={(event) => { event.preventDefault(); if (event.dataTransfer.files[0]) pickPhoto(event.dataTransfer.files[0]); }}
-                    className="quote-dropzone flex min-h-[96px] w-full items-center justify-center gap-3 rounded-2xl border border-dashed px-5 py-5 text-sm">
+                    className={`quote-dropzone flex min-h-[96px] w-full items-center justify-center gap-3 rounded-2xl border border-dashed px-5 py-5 text-sm ${adding ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
                     <ImagePlus size={20} className="shrink-0 text-ember" aria-hidden="true" />
                     <span>Add a photo or sketch, <span className="text-ember">choose one</span></span>
-                  </button>
+                  </label>
                 )}
                 <p id="photo-note" className="text-xs text-muted">A picture of the part, a sketch or something similar helps us quote faster. Any photo from your gallery or camera works.</p>
                 {photoError && <p id="photo-error" className="error" role="alert">{photoError}</p>}
