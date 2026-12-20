@@ -34,3 +34,14 @@ test('shop items are unchanged', () => {
   assert.equal(cartPrintDetails(line({ custom: undefined, filamentColor: 'as_shown' })), 'As pictured');
   assert.equal(cartPrintDetails(line({ custom: undefined, filamentColor: 'black', postFinish: 'Standard Raw Print' })), 'black · Raw finish');
 });
+
+test('any photo is taken, whatever the phone calls it', async () => {
+  const { isPhoto, photoFilename } = await import('../src/lib/cart.ts');
+  for (const [name, type] of [['IMG_0042.HEIC', ''], ['scan.jfif', 'image/jpeg'], ['x.avif', 'image/avif'], ['image', 'image/png'], ['a.gif', 'image/gif'], ['Photo.TIFF', '']])
+    assert.ok(isPhoto({ name, type }), name);
+  assert.ok(!isPhoto({ name: 'drawing.pdf', type: 'application/pdf' }));
+  assert.equal(photoFilename('IMG_0042.HEIC', '', true), 'IMG_0042.jpg');   // shrunk to JPEG
+  assert.equal(photoFilename('IMG_0042.HEIC', '', false), 'IMG_0042.heic'); // sent as it is
+  assert.equal(photoFilename('image', 'image/png', false), 'image.png');     // no extension: from its type
+  assert.equal(photoFilename('weird.xyz', 'image/x-new', false), 'weird.jpg');
+});

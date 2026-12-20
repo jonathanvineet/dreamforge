@@ -89,10 +89,17 @@ export function CartCheckout() {
           const what = item.custom?.kind === "design" ? "your reference photo" : item.title;
           setProgress(queued.length > 1 ? `Uploading ${what} (${index + 1} of ${queued.length})` : `Uploading ${what}`);
           setSent({ loaded: done, total });
-          try {
-            await uploadToSignedUrlWithProgress(MODEL_BUCKET, upload.path, upload.token, file, (loaded) => setSent({ loaded: done + loaded, total }));
-          } catch {
-            throw new Error(`Couldn’t upload ${what}. Your cart is saved, so you can try again.`);
+          for (let attempt = 1; ; attempt++) {  // a dropped connection on a phone shouldn't cost the customer the order
+            try {
+              await uploadToSignedUrlWithProgress(MODEL_BUCKET, upload.path, upload.token, file, (loaded) => setSent({ loaded: done + loaded, total }));
+              break;
+            } catch (cause) {
+              if (cause instanceof Error && /\(409\)/.test(cause.message)) break; // an earlier try got through (the server checks its size)
+              if (attempt >= 3) throw new Error(`Couldn’t upload ${what}. Your cart is saved, so you can try again.`);
+              setProgress(`Connection dropped, trying again (${attempt + 1} of 3)…`);
+              await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
+              setProgress(queued.length > 1 ? `Uploading ${what} (${index + 1} of ${queued.length})` : `Uploading ${what}`);
+            }
           }
           done += file.size;
           setSent({ loaded: done, total });

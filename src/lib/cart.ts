@@ -31,8 +31,25 @@ export function teamPicksText(team: readonly TeamSetting[] | undefined): string 
 }
 
 // A reference photo with a design idea: kept in the browser with the cart (like a model) and uploaded at checkout.
-export const PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"] as const;
-export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+// No fuss for the customer: any photo is taken. Ones the browser can read are scaled down to a JPEG before upload
+// (src/lib/packFile.ts); the rest go as they are, up to the storage bucket's own limit.
+export const PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".jfif", ".png", ".webp", ".gif", ".avif", ".bmp", ".tif", ".tiff", ".heic", ".heif"] as const;
+export const MAX_PHOTO_BYTES = 50 * 1024 * 1024; // = the website-order-models bucket's file_size_limit
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif",
+  "image/avif": ".avif", "image/bmp": ".bmp", "image/tiff": ".tif", "image/heic": ".heic", "image/heif": ".heif" };
+
+/** Is this a photo? By its type, or its name (phones often send HEIC with no type). */
+export function isPhoto(file: { name: string; type: string }) {
+  return file.type.startsWith("image/") || PHOTO_EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension));
+}
+
+/** The name a photo is stored under: .jpg when it was turned into a JPEG, else its own extension (or one from its type). */
+export function photoFilename(name: string, type: string, jpeg: boolean): string {
+  const base = name.replace(/\.[a-z0-9]{1,5}$/i, "") || "photo";
+  if (jpeg) return `${base}.jpg`;
+  const own = name.toLowerCase().match(/\.[a-z0-9]{1,5}$/)?.[0];
+  return own && PHOTO_EXTENSIONS.some((extension) => extension === own) ? `${base}${own}` : `${base}${PHOTO_TYPES[type] ?? ".jpg"}`;
+}
 
 /** The file a cart line carries to checkout (a model, or a design's photo), or null. */
 export function cartUpload(item: { custom?: CustomPrint | null }): { filename: string; bytes: number } | null {

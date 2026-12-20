@@ -76,7 +76,7 @@ function readOrder(input: unknown) {
         const photo = record(custom.photo);
         const filename = sanitizeFilename(text(photo.filename, 100, 1));
         const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
-        if (!PHOTO_EXTENSIONS.some((format) => format === extension)) throw new OrderError("Reference photos can be JPG, PNG, WebP or HEIC.");
+        if (!PHOTO_EXTENSIONS.some((format) => format === extension)) throw new OrderError("The reference photo couldn’t be read. Remove it from the item and add it again.");
         file = { filename, bytes: integer(photo.bytes, 1, MAX_PHOTO_BYTES), path: `${id}/${lineId}${extension}` };
       }
       return { ...options, team, kind: "design" as const, brief: text(custom.brief, 2000, 20), size: text(custom.size, 150), file };

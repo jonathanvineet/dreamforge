@@ -7,7 +7,7 @@ import { AlertTriangle, ImagePlus, Minus, Plus, ShoppingBag, Sparkles, Trash2 } 
 import type { ModelMetrics } from "@/components/ModelViewer3D";
 import { estimatePrint, fitsBed } from "@/lib/printEstimate";
 import { ALLOWED_EXTENSIONS, formatBytes, sanitizeFilename, validate3DFile } from "@/lib/fileValidator";
-import { MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, teamPicksText, type CartItem, type TeamSetting, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
+import { isPhoto, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, photoFilename, teamPicksText, type CartItem, type TeamSetting, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
 import { saveCartFile } from "@/lib/cartFiles";
 import { MAX_UPLOAD_BYTES, packModel, packPhoto } from "@/lib/packFile";
 import { useCart } from "@/context/CartContext";
@@ -104,8 +104,8 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
 
   function pickPhoto(selected: File) {
     const name = selected.name.toLowerCase();
-    if (!PHOTO_EXTENSIONS.some((extension) => name.endsWith(extension))) { setPhotoError("Choose a JPG, PNG, WebP or HEIC photo."); return; }
-    if (selected.size > MAX_PHOTO_BYTES * 2) { setPhotoError(`That photo is ${formatBytes(selected.size)}. Photos can be up to 30 MB.`); return; } // (scaled down before upload)
+    if (!isPhoto(selected) && !name.endsWith(".pdf")) { setPhotoError("That doesn’t look like a photo. Pick a picture from your gallery or camera."); return; }
+    if (name.endsWith(".pdf")) { setPhotoError("That’s a PDF. Take a screenshot of it and add that instead."); return; }
     setPhotoError("");
     setPhoto(selected);
   }
@@ -137,9 +137,8 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
         if (photo) {  // scaled down to a sensible JPEG here, uploaded at checkout like a model
           setPacking("Preparing your photo…");
           const packed = await packPhoto(photo);
-          if (packed.bytes > MAX_PHOTO_BYTES) { setPhotoError(`This photo is still ${formatBytes(packed.bytes)}; photos can be up to ${formatBytes(MAX_PHOTO_BYTES)}. Try a JPG or a screenshot of it.`); return; }
-          const name = sanitizeFilename(photo.name);
-          photoInfo = { filename: packed.how === "jpeg" ? name.replace(/\.[a-z0-9]+$/i, ".jpg") : name, bytes: packed.bytes };
+          if (packed.bytes > MAX_PHOTO_BYTES) { setPhotoError("This photo is too large to send. A screenshot of it works just as well."); return; } // (a 50 MB+ photo the browser can't shrink: practically never)
+          photoInfo = { filename: sanitizeFilename(photoFilename(photo.name, photo.type, packed.how === "jpeg")), bytes: packed.bytes };
           await saveCartFile(id, packed.blob);
         }
         custom = { kind: "design", brief: brief.trim(), size: size.trim(), ...(teamNow.length ? { team: teamNow } : {}), ...(photoInfo ? { photo: photoInfo } : {}) };
@@ -244,7 +243,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
                     <span>Add a photo or sketch, <span className="text-ember">choose one</span></span>
                   </button>
                 )}
-                <p id="photo-note" className="text-xs text-muted">A picture of the part, a sketch or something similar helps us quote faster. JPG, PNG, WebP or HEIC. We resize it before it’s sent.</p>
+                <p id="photo-note" className="text-xs text-muted">A picture of the part, a sketch or something similar helps us quote faster. Any photo from your gallery or camera works.</p>
                 {photoError && <p id="photo-error" className="error" role="alert">{photoError}</p>}
               </div>
             </Step>
