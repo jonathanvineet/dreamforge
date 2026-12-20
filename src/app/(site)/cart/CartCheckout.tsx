@@ -7,7 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { Arrow } from "@/components/site/ui";
-import { cartLinePrice, cartPrintDetails, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
+import { cartLinePrice, cartPrintDetails, cartUpload, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
 import { getCartFile } from "@/lib/cartFiles";
 import { uploadToSignedUrlWithProgress } from "@/lib/supabase";
 import { cartHours } from "@/lib/schedule";
@@ -77,20 +77,22 @@ export function CartCheckout() {
         const queued = await Promise.all((result.uploads ?? []).map(async (upload) => {
           const item = orderItems.find((line) => line.productId === upload.id);
           const file = await getCartFile(upload.id);
-          if (!item || !file || item.custom?.kind !== "model" || item.custom.bytes !== file.size) {
-            throw new Error(`The file for ${item?.title ?? "a custom print"} is missing. Remove that item and add the model again.`);
+          const expected = item ? cartUpload(item) : null;
+          if (!item || !file || !expected || expected.bytes !== file.size) {
+            throw new Error(`The ${item?.custom?.kind === "design" ? "photo" : "file"} for ${item?.title ?? "a custom print"} is missing. Remove that item and add it again.`);
           }
           return { upload, item, file };
         }));
         const total = queued.reduce((sum, { file }) => sum + file.size, 0);
         let done = 0;
         for (const [index, { upload, item, file }] of queued.entries()) {
-          setProgress(queued.length > 1 ? `Uploading ${item.title} (${index + 1} of ${queued.length})` : `Uploading ${item.title}`);
+          const what = item.custom?.kind === "design" ? "your reference photo" : item.title;
+          setProgress(queued.length > 1 ? `Uploading ${what} (${index + 1} of ${queued.length})` : `Uploading ${what}`);
           setSent({ loaded: done, total });
           try {
             await uploadToSignedUrlWithProgress(MODEL_BUCKET, upload.path, upload.token, file, (loaded) => setSent({ loaded: done + loaded, total }));
           } catch {
-            throw new Error(`Couldn’t upload ${item.title}. Your cart is saved, so you can try again.`);
+            throw new Error(`Couldn’t upload ${what}. Your cart is saved, so you can try again.`);
           }
           done += file.size;
           setSent({ loaded: done, total });
@@ -147,7 +149,7 @@ export function CartCheckout() {
                   <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border border-line bg-ground text-ember sm:h-16 sm:w-16">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Box size={22} />}</div>
                   <div className="min-w-0">
                     <p className="break-words font-medium">{item.title}</p>
-                    <p className="text-sm text-muted">{item.custom?.kind === "model" ? `Custom print · ${item.custom.infill}% infill · ${item.layerHeight}` : item.custom?.kind === "design" ? "Design and print" : item.category}</p>
+                    <p className="text-sm text-muted">{item.custom?.kind === "model" ? `Custom print · ${item.custom.infill}% infill · ${item.layerHeight}` : item.custom?.kind === "design" ? `Design and print${item.custom.photo ? " · with photo" : ""}` : item.category}</p>
                     <p className="text-sm text-muted">{cartPrintDetails(item)}</p>
                     {item.custom?.kind === "design" && <p className="mt-1 break-words text-sm text-muted">{item.custom.brief}{item.custom.size ? ` · ${item.custom.size}` : ""}</p>}
                   </div>

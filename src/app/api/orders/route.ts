@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_QUANTITY, MODEL_BUCKET, shopLineTotal, shopShipping, UUID_RE, type CartColour } from "@/lib/cart";
+import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, MODEL_BUCKET, PHOTO_EXTENSIONS, shopLineTotal, shopShipping, UUID_RE, type CartColour } from "@/lib/cart";
 import { ALLOWED_EXTENSIONS, MAX_FILE_SIZE_BYTES, sanitizeFilename } from "@/lib/fileValidator";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { dropQueueCache, loadQueue } from "@/lib/queue";
@@ -66,7 +66,15 @@ function readOrder(input: unknown) {
     if (line.custom === undefined) return { ...options, kind: "shop" as const };
     const custom = record(line.custom);
     if (custom.kind === "design") {
-      return { ...options, kind: "design" as const, brief: text(custom.brief, 2000, 20), size: text(custom.size, 150) };
+      let file: { filename: string; bytes: number; path: string } | null = null;
+      if (custom.photo !== undefined) {  // a reference photo, uploaded at checkout like a model
+        const photo = record(custom.photo);
+        const filename = sanitizeFilename(text(photo.filename, 100, 1));
+        const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
+        if (!PHOTO_EXTENSIONS.some((format) => format === extension)) throw new OrderError("Reference photos can be JPG, PNG, WebP or HEIC.");
+        file = { filename, bytes: integer(photo.bytes, 1, MAX_PHOTO_BYTES), path: `${id}/${lineId}${extension}` };
+      }
+      return { ...options, kind: "design" as const, brief: text(custom.brief, 2000, 20), size: text(custom.size, 150), file };
     }
     if (custom.kind !== "model") throw new OrderError("Invalid custom print.");
     const filename = sanitizeFilename(text(custom.filename, 100, 1));
@@ -82,7 +90,8 @@ function readOrder(input: unknown) {
       typeof value === "number" && Number.isFinite(value) && value > 0 && value <= max ? value : null;
     const estimateGrams = metric(custom.estimateGrams, 1_000_000);
     const estimateHours = metric(custom.estimateHours, 100_000);
-    return { ...options, kind: "model" as const, filename, bytes, infill, estimate, source, estimateGrams, estimateHours, path: `${id}/${lineId}${extension}` };
+    const path = `${id}/${lineId}${extension}`;
+    return { ...options, kind: "model" as const, filename, bytes, infill, estimate, source, estimateGrams, estimateHours, path, file: { filename, bytes, path } };
   });
   if (new Set(items.map((item) => item.lineId)).size !== items.length) throw new OrderError("The cart contains duplicate items.");
   return { id, contact: { name, phone, email, street, city, pin, notes, due, earliest }, items, action: body.action };
@@ -121,10 +130,11 @@ export async function POST(request: Request) {
     const bucket = supabase.storage.from(MODEL_BUCKET);
     const uploads: { id: string; path: string; token: string }[] = [];
     for (const item of items) {
-      if (item.kind !== "model") continue;
-      const { data: file, error } = await bucket.info(item.path);
+      const upload = item.kind === "shop" ? null : item.file;  // a model, or a design's reference photo
+      if (!upload) continue;
+      const { data: file, error } = await bucket.info(upload.path);
       if (file) {
-        if (Number(file.size ?? file.metadata?.size) !== item.bytes) throw new OrderError(`The saved copy of ${item.filename} has a different size. Add the model again.`, 409);
+        if (Number(file.size ?? file.metadata?.size) !== upload.bytes) throw new OrderError(`The saved copy of ${upload.filename} has a different size. Add it again.`, 409);
         continue;
       }
       if (error) {
@@ -133,10 +143,10 @@ export async function POST(request: Request) {
           || ("statusCode" in error && String(error.statusCode) === "404" && code !== "NoSuchBucket");
         if (!missing) throw error;
       }
-      if (action === "submit") throw new OrderError(`Upload ${item.filename} before submitting the order.`, 409);
-      const signed = await bucket.createSignedUploadUrl(item.path);
+      if (action === "submit") throw new OrderError(`Upload ${upload.filename} before submitting the order.`, 409);
+      const signed = await bucket.createSignedUploadUrl(upload.path);
       if (signed.error) throw signed.error;
-      uploads.push({ id: item.lineId, path: item.path, token: signed.data.token });
+      uploads.push({ id: item.lineId, path: upload.path, token: signed.data.token });
     }
     const hours = cartHours(items.map((item) => ({ quantity: item.quantity, hours: item.kind === "model" ? item.estimateHours : null })));
     if (contact.due || contact.earliest) {  // before anything is uploaded, and again on submit (the queue may have moved)
@@ -159,7 +169,7 @@ export async function POST(request: Request) {
       }
       if (item.kind === "design") {
         needsReview = true;
-        return `${item.quantity} × Custom design (${colour})\n${item.brief}${item.size ? `\nSize: ${item.size}` : ""}`;
+        return `${item.quantity} × Custom design (${colour})\n${item.brief}${item.size ? `\nSize: ${item.size}` : ""}${item.file ? `\nReference photo: ${MODEL_BUCKET}/${item.file.path}` : ""}`;
       }
       const product = products.get(item.lineId)!;
       if (product.base_price == null) needsReview = true;

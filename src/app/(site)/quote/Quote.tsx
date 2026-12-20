@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
-import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, ImagePlus, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import type { ModelMetrics } from "@/components/ModelViewer3D";
 import { estimatePrint, fitsBed } from "@/lib/printEstimate";
-import { ALLOWED_EXTENSIONS, validate3DFile } from "@/lib/fileValidator";
-import { MAX_CART_LINES, MAX_QUANTITY, type CartItem, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
+import { ALLOWED_EXTENSIONS, formatBytes, sanitizeFilename, validate3DFile } from "@/lib/fileValidator";
+import { MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, type CartItem, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
 import { saveCartFile } from "@/lib/cartFiles";
 import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
@@ -58,6 +58,16 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
   const [qty, setQty] = useState(1);
   const [brief, setBrief] = useState("");
   const [size, setSize] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const photoInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!photo) { setPhotoUrl(""); return; }
+    const url = URL.createObjectURL(photo);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
   const [adding, setAdding] = useState(false);
   const [cartError, setCartError] = useState("");
   const addingRef = useRef(false);
@@ -79,6 +89,14 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
     setFile(selected);
   }
 
+  function pickPhoto(selected: File) {
+    const name = selected.name.toLowerCase();
+    if (!PHOTO_EXTENSIONS.some((extension) => name.endsWith(extension))) { setPhotoError("Choose a JPG, PNG, WebP or HEIC photo."); return; }
+    if (selected.size > MAX_PHOTO_BYTES) { setPhotoError(`That photo is ${formatBytes(selected.size)}. Photos can be up to 15 MB.`); return; }
+    setPhotoError("");
+    setPhoto(selected);
+  }
+
   async function addToCart() {
     if (addingRef.current || !ready) return;
     if (items.length >= MAX_CART_LINES) { setCartError(`Your cart can hold up to ${MAX_CART_LINES} items per order.`); return; }
@@ -96,7 +114,8 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
         const estimateUnit = showEstimate ? showEstimate.unit : null;
         custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : "browser" };
       } else {
-        custom = { kind: "design", brief: brief.trim(), size: size.trim() };
+        if (photo) await saveCartFile(id, photo); // uploaded at checkout, like a model
+        custom = { kind: "design", brief: brief.trim(), size: size.trim(), ...(photo ? { photo: { filename: sanitizeFilename(photo.name), bytes: photo.size } } : {}) };
       }
       const item: Omit<CartItem, "lineTotal"> = {
         productId: id, title: custom.kind === "model" ? custom.filename : "Custom design",
@@ -106,7 +125,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
       addItem(item);
       router.push("/cart");
     } catch {
-      setCartError("We couldn’t save the model in this browser. Free up some storage and try again.");
+      setCartError(`We couldn’t save the ${upload ? "model" : "photo"} in this browser. Free up some storage and try again.`);
     } finally {
       addingRef.current = false;
       setAdding(false);
@@ -169,6 +188,37 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
             <Step n="01" title="Describe what you need">
               <div className="field"><label htmlFor="brief">What should we design and print?</label><textarea id="brief" className="input" maxLength={2000} value={brief} onChange={(event) => setBrief(event.target.value)} placeholder="A wall mount for a router, a nameplate, a replacement knob…" /></div>
               <div className="field"><label htmlFor="size">Rough size <span className="text-muted">(optional)</span></label><input id="size" className="input" maxLength={150} value={size} onChange={(event) => setSize(event.target.value)} placeholder="About 12 × 8 × 4 cm" /></div>
+              <div className="field">
+                <span className="label" id="photo-label">Reference photo <span className="text-muted">(optional)</span></span>
+                <input ref={photoInput} type="file" accept={`image/*,${PHOTO_EXTENSIONS.join(",")}`} hidden onChange={(event) => {
+                  const selected = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (selected) pickPhoto(selected);
+                }} />
+                {photo ? (
+                  <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-3">
+                    {photoUrl && <img src={photoUrl} alt="Your reference photo" className="h-20 w-20 shrink-0 rounded-xl object-cover" />}
+                    <div className="grid min-w-0 flex-1 gap-2">
+                      <p className="truncate text-sm">{photo.name} <span className="text-muted">· {formatBytes(photo.size)}</span></p>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={adding} onClick={() => photoInput.current?.click()} className="btn btn-ghost btn-sm">Replace</button>
+                        <button type="button" disabled={adding} onClick={() => { setPhoto(null); setPhotoError(""); }} className="btn btn-ghost btn-sm"><Trash2 size={14} /> Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" disabled={adding} aria-labelledby="photo-label" aria-describedby={photoError ? "photo-note photo-error" : "photo-note"}
+                    onClick={() => photoInput.current?.click()}
+                    onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }}
+                    onDrop={(event) => { event.preventDefault(); if (event.dataTransfer.files[0]) pickPhoto(event.dataTransfer.files[0]); }}
+                    className="quote-dropzone flex min-h-[96px] w-full items-center justify-center gap-3 rounded-2xl border border-dashed px-5 py-5 text-sm">
+                    <ImagePlus size={20} className="shrink-0 text-ember" aria-hidden="true" />
+                    <span>Add a photo or sketch, <span className="text-ember">choose one</span></span>
+                  </button>
+                )}
+                <p id="photo-note" className="text-xs text-muted">A picture of the part, a sketch or something similar helps us quote faster. JPG, PNG, WebP or HEIC, up to 15 MB.</p>
+                {photoError && <p id="photo-error" className="error" role="alert">{photoError}</p>}
+              </div>
             </Step>
           )}
 
