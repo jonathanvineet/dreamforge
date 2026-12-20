@@ -7,7 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { Arrow } from "@/components/site/ui";
-import { cartLinePrice, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
+import { cartLinePrice, cartPrintDetails, MAX_QUANTITY, MODEL_BUCKET, shopShipping, UUID_RE, type CartItem } from "@/lib/cart";
 import { getCartFile } from "@/lib/cartFiles";
 import { uploadToSignedUrlWithProgress } from "@/lib/supabase";
 import { cartHours } from "@/lib/schedule";
@@ -148,7 +148,7 @@ export function CartCheckout() {
                   <div className="min-w-0">
                     <p className="break-words font-medium">{item.title}</p>
                     <p className="text-sm text-muted">{item.custom?.kind === "model" ? `Custom print · ${item.custom.infill}% infill · ${item.layerHeight}` : item.custom?.kind === "design" ? "Design and print" : item.category}</p>
-                    <p className="text-sm text-muted">{item.filamentColor === "special" ? `Custom colour${item.specialColorNote ? ` · ${item.specialColorNote}` : ""}` : item.filamentColor} · {item.postFinish.replace("Standard Raw Print", "Raw finish")}</p>
+                    <p className="text-sm text-muted">{cartPrintDetails(item)}</p>
                     {item.custom?.kind === "design" && <p className="mt-1 break-words text-sm text-muted">{item.custom.brief}{item.custom.size ? ` · ${item.custom.size}` : ""}</p>}
                   </div>
                   <button type="button" disabled={!!progress} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-fg/[0.06] hover:text-ink" aria-label={`Remove ${item.title}`} onClick={() => removeItem(item.productId)}><Trash2 size={16} /></button>
@@ -255,7 +255,7 @@ function OrderPlaced({ order }: { order: PlacedOrder }) {
               return (
                 <li key={item.productId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                   <div className="grid h-10 w-10 place-items-center overflow-hidden rounded-lg border border-line bg-ground text-ember">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Box size={17} />}</div>
-                  <div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="truncate text-xs text-muted">Qty {item.quantity} · {item.filamentColor === "special" ? "Custom colour" : item.filamentColor} · {item.layerHeight}</p></div>
+                  <div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="truncate text-xs text-muted">Qty {item.quantity} · {item.filamentColor === "as_shown" ? "As pictured" : `${item.filamentColor === "special" ? "Custom colour" : item.filamentColor} · ${item.layerHeight}`}</p></div>
                   <span className="mono text-sm">{price === null ? "Review" : `${item.custom ? "~" : ""}${inr(price)}`}</span>
                 </li>
               );

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { cartLinePrice, MAX_QUANTITY } from "@/lib/cart";
+import { cartLinePrice, cartPrintDetails, MAX_QUANTITY } from "@/lib/cart";
 import { Arrow } from "./ui";
 
 import { inr } from "@/lib/cart";
@@ -57,7 +57,7 @@ export function CartDrawer() {
                   </div>
                   <div className="grid flex-1 content-start gap-1">
                     <p className="font-medium leading-snug">{i.title}</p>
-                    <p className="text-[13px] text-muted">{i.filamentColor === "special" ? `Custom colour${i.specialColorNote ? `: ${i.specialColorNote}` : ""}` : i.filamentColor} · {i.postFinish.replace("Standard Raw Print", "Raw finish")}</p>
+                    <p className="text-[13px] text-muted">{cartPrintDetails(i)}</p>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center rounded-full border border-line-strong">
                         <button type="button" className="grid h-9 w-9 place-items-center text-muted hover:text-ink" aria-label={`One fewer ${i.title}`} onClick={() => (i.quantity > 1 ? updateItem(i.productId, { quantity: i.quantity - 1 }) : removeItem(i.productId))}><Minus size={14} /></button>

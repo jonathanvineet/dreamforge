@@ -1,4 +1,5 @@
 export type FilamentColor = "black" | "white" | "grey" | "special";
+export type CartColour = FilamentColor | "as_shown";
 export type LayerHeight = "0.20mm" | "0.12mm" | "0.28mm";
 
 export const FINISH_SURCHARGE = {
@@ -24,7 +25,7 @@ export interface CartItem {
   basePrice: number;
   dimensions: string | null;
   quantity: number;
-  filamentColor: FilamentColor;
+  filamentColor: CartColour;
   specialColorNote: string;
   layerHeight: LayerHeight;
   postFinish: string;
@@ -32,9 +33,15 @@ export interface CartItem {
   lineTotal: number;
 }
 
-export function shopLineTotal(basePrice: number, finish: string, color: FilamentColor, quantity: number) {
+export function shopLineTotal(basePrice: number, finish: string, color: CartColour, quantity: number) {
   const fees: Record<string, number> = FINISH_SURCHARGE;
   return (basePrice + (fees[finish] ?? 0) + (color === "special" ? 60 : 0)) * quantity;
+}
+
+export function cartPrintDetails(item: CartItem) {
+  if (item.filamentColor === "as_shown") return "As pictured";
+  const colour = item.filamentColor === "special" ? `Custom colour${item.specialColorNote ? ` · ${item.specialColorNote}` : ""}` : item.filamentColor;
+  return `${colour} · ${item.postFinish.replace("Standard Raw Print", "Raw finish")}`;
 }
 
 export function cartLinePrice(item: CartItem): number | null {

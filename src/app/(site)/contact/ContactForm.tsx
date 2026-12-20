@@ -21,6 +21,9 @@ type Errors = Partial<Record<"name" | "email" | "phone" | "goal" | "consent", st
 export function ContactForm() {
   const params = useSearchParams();
   const initial = TOPICS.some((t) => t.value === params.get("service")) ? params.get("service")! : "unsure";
+  const product = initial === "fabrication" ? params.get("product")?.trim().slice(0, 160) : undefined;
+  const quantity = Number(params.get("quantity"));
+  const initialGoal = product ? `I’d like a custom version or bulk order of ${product}${Number.isInteger(quantity) && quantity > 0 && quantity <= 500 ? ` (${quantity} requested)` : ""}. ` : "";
   const [errors, setErrors] = useState<Errors>({});
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [lastText, setLastText] = useState("");
@@ -93,7 +96,7 @@ export function ContactForm() {
 
       <div className="field">
         <label htmlFor="goal">What are you trying to achieve?</label>
-        <textarea id="goal" name="goal" className="input" placeholder="Who will use it, what it should do, and what you use today." {...aria("goal")} />
+        <textarea id="goal" name="goal" className="input" defaultValue={initialGoal} placeholder="Who will use it, what it should do, and what you use today." {...aria("goal")} />
         {err("goal")}
       </div>
 

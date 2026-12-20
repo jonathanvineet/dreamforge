@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_QUANTITY, MODEL_BUCKET, shopLineTotal, shopShipping, UUID_RE, type FilamentColor } from "@/lib/cart";
+import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_QUANTITY, MODEL_BUCKET, shopLineTotal, shopShipping, UUID_RE, type CartColour } from "@/lib/cart";
 import { ALLOWED_EXTENSIONS, MAX_FILE_SIZE_BYTES, sanitizeFilename } from "@/lib/fileValidator";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { dropQueueCache, loadQueue } from "@/lib/queue";
@@ -57,11 +57,12 @@ function readOrder(input: unknown) {
     const colour = text(line.filamentColor, 10, 1);
     const finish = text(line.postFinish, 60, 1);
     const layer = text(line.layerHeight, 8, 1);
-    if (!["black", "white", "grey", "special"].includes(colour) || !Object.prototype.hasOwnProperty.call(FINISH_SURCHARGE, finish) || !["0.12mm", "0.20mm", "0.28mm"].includes(layer)) {
+    const catalogueAppearance = colour === "as_shown" && line.custom === undefined && finish === "Standard Raw Print";
+    if ((!catalogueAppearance && !["black", "white", "grey", "special"].includes(colour)) || !Object.prototype.hasOwnProperty.call(FINISH_SURCHARGE, finish) || !["0.12mm", "0.20mm", "0.28mm"].includes(layer)) {
       throw new OrderError("Check the print settings in your cart.");
     }
     const colourNote = text(line.specialColorNote, 140);
-    const options = { lineId, quantity, colour: colour as FilamentColor, colourNote, finish, layer };
+    const options = { lineId, quantity, colour: colour as CartColour, colourNote, finish, layer };
     if (line.custom === undefined) return { ...options, kind: "shop" as const };
     const custom = record(line.custom);
     if (custom.kind === "design") {
@@ -163,7 +164,7 @@ export async function POST(request: Request) {
       const product = products.get(item.lineId)!;
       if (product.base_price == null) needsReview = true;
       else subtotal += shopLineTotal(product.base_price, item.finish, item.colour, item.quantity);
-      return `${item.quantity} × ${product.title} (${settings}) [${item.lineId}]`;
+      return `${item.quantity} × ${product.title} (${item.colour === "as_shown" ? "as pictured" : settings}) [${item.lineId}]`;
     });
     const dates = [contact.due && `Need it by ${prettyDay(contact.due)}`, contact.earliest && `Deliver no earlier than ${prettyDay(contact.earliest)}`].filter(Boolean).join(". ");
     const row = {
