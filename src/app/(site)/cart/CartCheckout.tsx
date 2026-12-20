@@ -149,7 +149,7 @@ export function CartCheckout() {
                   <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border border-line bg-ground text-ember sm:h-16 sm:w-16">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <Box size={22} />}</div>
                   <div className="min-w-0">
                     <p className="break-words font-medium">{item.title}</p>
-                    <p className="text-sm text-muted">{item.custom?.kind === "model" ? `Custom print · ${item.custom.infill}% infill · ${item.layerHeight}` : item.custom?.kind === "design" ? `Design and print${item.custom.photo ? " · with photo" : ""}` : item.category}</p>
+                    <p className="text-sm text-muted">{item.custom?.kind === "model" ? ["Custom print", !item.custom.team?.includes("infill") && `${item.custom.infill}% infill`, !item.custom.team?.includes("layer") && item.layerHeight].filter(Boolean).join(" · ") : item.custom?.kind === "design" ? `Design and print${item.custom.photo ? " · with photo" : ""}` : item.category}</p>
                     <p className="text-sm text-muted">{cartPrintDetails(item)}</p>
                     {item.custom?.kind === "design" && <p className="mt-1 break-words text-sm text-muted">{item.custom.brief}{item.custom.size ? ` · ${item.custom.size}` : ""}</p>}
                   </div>

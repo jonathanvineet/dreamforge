@@ -13,9 +13,22 @@ export const MAX_QUANTITY = 500;
 export const MAX_CART_LINES = 20;
 export const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
+// Settings a customer leaves to the workshop ("Let our team decide"). The line still carries the house defaults
+// (black, 20% infill, 0.20 mm, raw finish) so the instant estimate works; the order says the team picks these.
+export const TEAM_SETTINGS = ["colour", "infill", "layer", "finish"] as const;
+export type TeamSetting = typeof TEAM_SETTINGS[number];
+export const TEAM_LABEL: Record<TeamSetting, string> = { colour: "colour", infill: "infill", layer: "layer height", finish: "finish" };
+
 export type CustomPrint =
-  | { kind: "model"; filename: string; bytes: number; infill: number; estimateUnit: number | null; estimateGrams?: number; estimateHours?: number; source: "browser" | "slicer" | "review" }
-  | { kind: "design"; brief: string; size: string; photo?: { filename: string; bytes: number } };
+  | { kind: "model"; filename: string; bytes: number; infill: number; estimateUnit: number | null; estimateGrams?: number; estimateHours?: number; source: "browser" | "slicer" | "review"; team?: TeamSetting[] }
+  | { kind: "design"; brief: string; size: string; photo?: { filename: string; bytes: number }; team?: TeamSetting[] };
+
+/** "Team picks colour, infill and finish", or "" when the customer chose everything. */
+export function teamPicksText(team: readonly TeamSetting[] | undefined): string {
+  const names = TEAM_SETTINGS.filter((key) => team?.includes(key)).map((key) => TEAM_LABEL[key]);
+  if (!names.length) return "";
+  return `Team picks ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`}`;
+}
 
 // A reference photo with a design idea: kept in the browser with the cart (like a model) and uploaded at checkout.
 export const PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"] as const;
@@ -51,8 +64,10 @@ export function shopLineTotal(basePrice: number, finish: string, color: CartColo
 
 export function cartPrintDetails(item: CartItem) {
   if (item.filamentColor === "as_shown") return "As pictured";
-  const colour = item.filamentColor === "special" ? `Custom colour${item.specialColorNote ? ` · ${item.specialColorNote}` : ""}` : item.filamentColor;
-  return `${colour} · ${item.postFinish.replace("Standard Raw Print", "Raw finish")}`;
+  const team = item.custom?.team ?? [];
+  const colour = team.includes("colour") ? "" : item.filamentColor === "special" ? `Custom colour${item.specialColorNote ? ` · ${item.specialColorNote}` : ""}` : item.filamentColor;
+  const finish = team.includes("finish") || item.custom?.kind === "design" ? "" : item.postFinish.replace("Standard Raw Print", "Raw finish");
+  return [colour, finish, teamPicksText(team)].filter(Boolean).join(" · ");
 }
 
 export function cartLinePrice(item: CartItem): number | null {

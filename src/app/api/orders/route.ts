@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { FINISH_SURCHARGE, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, MODEL_BUCKET, PHOTO_EXTENSIONS, shopLineTotal, shopShipping, UUID_RE, type CartColour } from "@/lib/cart";
+import { FINISH_SURCHARGE, TEAM_SETTINGS, type TeamSetting, MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, MODEL_BUCKET, PHOTO_EXTENSIONS, shopLineTotal, shopShipping, UUID_RE, type CartColour } from "@/lib/cart";
 import { ALLOWED_EXTENSIONS, MAX_FILE_SIZE_BYTES, sanitizeFilename } from "@/lib/fileValidator";
 import { formatMobile, PHONE_HINT } from "@/lib/phone";
 import { dropQueueCache, loadQueue } from "@/lib/queue";
@@ -63,8 +63,12 @@ function readOrder(input: unknown) {
     }
     const colourNote = text(line.specialColorNote, 140);
     const options = { lineId, quantity, colour: colour as CartColour, colourNote, finish, layer };
-    if (line.custom === undefined) return { ...options, kind: "shop" as const };
+    if (line.custom === undefined) return { ...options, kind: "shop" as const, team: [] as TeamSetting[] };
     const custom = record(line.custom);
+    // Settings left to the workshop ("Let our team decide"): the line still carries the house defaults for pricing.
+    if (custom.team !== undefined && (!Array.isArray(custom.team) || custom.team.length > TEAM_SETTINGS.length
+      || custom.team.some((key) => !TEAM_SETTINGS.includes(key as TeamSetting)))) throw new OrderError("Check the print settings in your cart.");
+    const team = [...new Set((custom.team ?? []) as TeamSetting[])];
     if (custom.kind === "design") {
       let file: { filename: string; bytes: number; path: string } | null = null;
       if (custom.photo !== undefined) {  // a reference photo, uploaded at checkout like a model
@@ -74,7 +78,7 @@ function readOrder(input: unknown) {
         if (!PHOTO_EXTENSIONS.some((format) => format === extension)) throw new OrderError("Reference photos can be JPG, PNG, WebP or HEIC.");
         file = { filename, bytes: integer(photo.bytes, 1, MAX_PHOTO_BYTES), path: `${id}/${lineId}${extension}` };
       }
-      return { ...options, kind: "design" as const, brief: text(custom.brief, 2000, 20), size: text(custom.size, 150), file };
+      return { ...options, team, kind: "design" as const, brief: text(custom.brief, 2000, 20), size: text(custom.size, 150), file };
     }
     if (custom.kind !== "model") throw new OrderError("Invalid custom print.");
     const filename = sanitizeFilename(text(custom.filename, 100, 1));
@@ -91,7 +95,7 @@ function readOrder(input: unknown) {
     const estimateGrams = metric(custom.estimateGrams, 1_000_000);
     const estimateHours = metric(custom.estimateHours, 100_000);
     const path = `${id}/${lineId}${extension}`;
-    return { ...options, kind: "model" as const, filename, bytes, infill, estimate, source, estimateGrams, estimateHours, path, file: { filename, bytes, path } };
+    return { ...options, team, kind: "model" as const, filename, bytes, infill, estimate, source, estimateGrams, estimateHours, path, file: { filename, bytes, path } };
   });
   if (new Set(items.map((item) => item.lineId)).size !== items.length) throw new OrderError("The cart contains duplicate items.");
   return { id, contact: { name, phone, email, street, city, pin, notes, due, earliest }, items, action: body.action };
@@ -158,14 +162,15 @@ export async function POST(request: Request) {
     let subtotal = 0;
     let needsReview = false;
     const lines = items.map((item) => {
-      const colour = item.colour === "special" ? `custom colour${item.colourNote ? ` (${item.colourNote})` : ""}` : item.colour;
-      const settings = `PLA, ${colour}, ${item.layer}, ${item.finish}`;
+      const picks = (key: TeamSetting) => item.team.includes(key);  // "team picks …" where the customer left it to us
+      const colour = picks("colour") ? "team picks colour" : item.colour === "special" ? `custom colour${item.colourNote ? ` (${item.colourNote})` : ""}` : item.colour;
+      const settings = `PLA, ${colour}, ${picks("layer") ? "team picks layer" : item.layer}, ${picks("finish") ? "team picks finish" : item.finish}`;
       if (item.kind === "model") {
         needsReview = true;
         const estimate = item.estimate === null ? "" : `\nWebsite estimate: ₹${item.estimate * item.quantity} (${item.source}, before shipping, pending verification)`;
         const metrics = item.estimate !== null && item.estimateGrams !== null && item.estimateHours !== null
           ? `\nWebsite metrics: ${(item.estimateGrams * item.quantity).toFixed(2)} g, ${(item.estimateHours * item.quantity).toFixed(2)} h` : "";
-        return `${item.quantity} × ${item.filename} (${settings}, ${item.infill}% infill)\nModel file: ${MODEL_BUCKET}/${item.path}${estimate}${metrics}`;
+        return `${item.quantity} × ${item.filename} (${settings}, ${picks("infill") ? "team picks infill" : `${item.infill}% infill`})\nModel file: ${MODEL_BUCKET}/${item.path}${estimate}${metrics}`;
       }
       if (item.kind === "design") {
         needsReview = true;

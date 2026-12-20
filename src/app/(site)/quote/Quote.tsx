@@ -3,11 +3,11 @@
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ImagePlus, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { AlertTriangle, ImagePlus, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from "lucide-react";
 import type { ModelMetrics } from "@/components/ModelViewer3D";
 import { estimatePrint, fitsBed } from "@/lib/printEstimate";
 import { ALLOWED_EXTENSIONS, formatBytes, sanitizeFilename, validate3DFile } from "@/lib/fileValidator";
-import { MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, type CartItem, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
+import { MAX_CART_LINES, MAX_PHOTO_BYTES, MAX_QUANTITY, PHOTO_EXTENSIONS, teamPicksText, type CartItem, type TeamSetting, type CustomPrint, type FilamentColor, type LayerHeight } from "@/lib/cart";
 import { saveCartFile } from "@/lib/cartFiles";
 import { useCart } from "@/context/CartContext";
 import { inr } from "@/components/site/CartDrawer";
@@ -56,6 +56,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
   const [layer, setLayer] = useState<LayerHeight>("0.20mm");
   const [finish, setFinish] = useState(FINISHES[0].value);
   const [qty, setQty] = useState(1);
+  const [team, setTeam] = useState<TeamSetting[]>([]); // settings left to the workshop; picking a value takes it back
   const [brief, setBrief] = useState("");
   const [size, setSize] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -72,10 +73,20 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
   const [cartError, setCartError] = useState("");
   const addingRef = useRef(false);
   const upload = mode === "upload";
+  const teamKeys: TeamSetting[] = upload ? ["colour", "infill", "layer", "finish"] : ["colour"]; // what this mode asks
+  const teamNow = team.filter((key) => teamKeys.includes(key));
+  const allTeam = teamKeys.every((key) => team.includes(key));
+  const isTeam = (key: TeamSetting) => team.includes(key);
+  const teamPick = (key: TeamSetting) => setTeam((now) => now.includes(key) ? now : [...now, key]);
+  const choose = (key: TeamSetting) => setTeam((now) => now.filter((k) => k !== key)); // a customer's own pick overrides
   const check = file ? validate3DFile(file) : null;
   const big = !!metrics && !fitsBed(metrics.dimX, metrics.dimY, metrics.dimZ);
-  const finishFee = FINISHES.find((option) => option.value === finish)?.fee ?? 0;
-  const price = metrics?.print ? estimatePrint(metrics.print, infill, layer, finishFee, colour) : null;
+  const use = {  // what the estimate and the cart line carry: the house default where the team picks
+    colour: isTeam("colour") ? "black" as FilamentColor : colour, infill: isTeam("infill") ? 20 : infill,
+    layer: isTeam("layer") ? "0.20mm" as LayerHeight : layer, finish: isTeam("finish") ? FINISHES[0].value : finish,
+  };
+  const finishFee = FINISHES.find((option) => option.value === use.finish)?.fee ?? 0;
+  const price = metrics?.print ? estimatePrint(metrics.print, use.infill, use.layer, finishFee, use.colour) : null;
   const measuring = upload && !!file && !!check?.isSTL && !metrics;
   const manual = !!file && (!check?.isSTL || !!big);
   const showEstimate = upload && !manual && price;
@@ -112,15 +123,15 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
       if (upload && file && check) {
         await saveCartFile(id, file);
         const estimateUnit = showEstimate ? showEstimate.unit : null;
-        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill, estimateUnit, estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : "browser" };
+        custom = { kind: "model", filename: check.sanitizedName, bytes: file.size, infill: use.infill, estimateUnit, ...(teamNow.length ? { team: teamNow } : {}), estimateGrams: showEstimate ? showEstimate.grams : undefined, estimateHours: showEstimate ? showEstimate.hours : undefined, source: estimateUnit === null ? "review" : "browser" };
       } else {
         if (photo) await saveCartFile(id, photo); // uploaded at checkout, like a model
-        custom = { kind: "design", brief: brief.trim(), size: size.trim(), ...(photo ? { photo: { filename: sanitizeFilename(photo.name), bytes: photo.size } } : {}) };
+        custom = { kind: "design", brief: brief.trim(), size: size.trim(), ...(teamNow.length ? { team: teamNow } : {}), ...(photo ? { photo: { filename: sanitizeFilename(photo.name), bytes: photo.size } } : {}) };
       }
       const item: Omit<CartItem, "lineTotal"> = {
         productId: id, title: custom.kind === "model" ? custom.filename : "Custom design",
         image: null, category: "Custom printing", basePrice: 0, dimensions: null, quantity: qty,
-        filamentColor: colour, specialColorNote: colourNote.trim(), layerHeight: layer, postFinish: finish, custom,
+        filamentColor: use.colour, specialColorNote: isTeam("colour") ? "" : colourNote.trim(), layerHeight: use.layer, postFinish: use.finish, custom,
       };
       addItem(item);
       router.push("/cart");
@@ -223,27 +234,45 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
           )}
 
           <Step n="02" title="Choose the print">
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line-strong bg-surface p-4">
+              <input type="checkbox" className="peer sr-only" checked={allTeam} onChange={(event) => setTeam(event.target.checked ? teamKeys : [])} />
+              <span aria-hidden="true" className="mt-0.5 grid h-6 w-10 shrink-0 rounded-full bg-fg/[0.12] p-0.5 transition-colors peer-checked:bg-ember peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ember">
+                <span className={`h-5 w-5 rounded-full bg-ground shadow transition-transform ${allTeam ? "translate-x-4" : ""}`} />
+              </span>
+              <span className="grid gap-0.5">
+                <span className="flex items-center gap-1.5 font-medium"><Sparkles size={15} className="text-ember" aria-hidden="true" />Let our team decide</span>
+                <span className="text-sm text-muted">
+                  {teamNow.length && !allTeam ? `${teamPicksText(teamNow)}. You chose the rest.` : upload
+                    ? "We pick the colour, infill, layer height and finish that suit your part. Choose any of them below to set it yourself."
+                    : "We pick the colour that suits your part. Choose one below to set it yourself."}
+                </span>
+              </span>
+            </label>
             <div className="quote-settings divide-y divide-line rounded-[20px] border border-line-strong bg-surface px-4 sm:px-5">
-              <SettingsGroup title="Colour" detail="PLA" count={4}
-                extra={colour === "special" && <input className="input !min-h-10 !py-1.5" maxLength={140} value={colourNote} onChange={(event) => setColourNote(event.target.value)} placeholder="Which colour?" aria-label="Custom filament colour" />}>
-                {COLOURS.map((option) => <Option key={option.id} name="quote-filament" value={option.id} selected={colour === option.id} onChange={() => setColour(option.id)}>
+              <SettingsGroup title="Colour" detail="PLA" count={5}
+                extra={colour === "special" && !isTeam("colour") && <input className="input !min-h-10 !py-1.5" maxLength={140} value={colourNote} onChange={(event) => setColourNote(event.target.value)} placeholder="Which colour?" aria-label="Custom filament colour" />}>
+                <TeamOption name="quote-filament" selected={isTeam("colour")} onChange={() => teamPick("colour")} />
+                {COLOURS.map((option) => <Option key={option.id} name="quote-filament" value={option.id} selected={!isTeam("colour") && colour === option.id} onChange={() => { setColour(option.id); choose("colour"); }}>
                   <span aria-hidden="true" className="quote-setting-swatch" style={{ background: option.swatch }} />{option.label}
                 </Option>)}
               </SettingsGroup>
               {upload && (
                 <>
-                  <SettingsGroup title="Infill" count={4}>
-                    {INFILLS.map((option) => <Option key={option.value} name="quote-infill" value={option.value} selected={infill === option.value} onChange={() => setInfill(option.value)}>
+                  <SettingsGroup title="Infill" count={5}>
+                    <TeamOption name="quote-infill" selected={isTeam("infill")} onChange={() => teamPick("infill")} />
+                    {INFILLS.map((option) => <Option key={option.value} name="quote-infill" value={option.value} selected={!isTeam("infill") && infill === option.value} onChange={() => { setInfill(option.value); choose("infill"); }}>
                       <span className="mono">{option.value}%</span><span className="sr-only"> {option.label}</span>
                     </Option>)}
                   </SettingsGroup>
-                  <SettingsGroup title="Layer height">
-                    {LAYERS.map((option) => <Option key={option.value} name="quote-layer" value={option.value} selected={layer === option.value} onChange={() => setLayer(option.value)}>
+                  <SettingsGroup title="Layer height" count={4}>
+                    <TeamOption name="quote-layer" selected={isTeam("layer")} onChange={() => teamPick("layer")} />
+                    {LAYERS.map((option) => <Option key={option.value} name="quote-layer" value={option.value} selected={!isTeam("layer") && layer === option.value} onChange={() => { setLayer(option.value); choose("layer"); }}>
                       <span>{option.label}</span><span className="quote-setting-detail mono">{option.note}</span>
                     </Option>)}
                   </SettingsGroup>
-                  <SettingsGroup title="Finish">
-                    {FINISHES.map((option) => <Option key={option.value} name="quote-finish" value={option.value} selected={finish === option.value} onChange={() => setFinish(option.value)}>
+                  <SettingsGroup title="Finish" count={4}>
+                    <TeamOption name="quote-finish" selected={isTeam("finish")} onChange={() => teamPick("finish")} />
+                    {FINISHES.map((option) => <Option key={option.value} name="quote-finish" value={option.value} selected={!isTeam("finish") && finish === option.value} onChange={() => { setFinish(option.value); choose("finish"); }}>
                       <span>{option.label}</span><span className="quote-setting-detail">{option.note}</span>
                     </Option>)}
                   </SettingsGroup>
@@ -271,6 +300,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
             {showEstimate ? (
               <>
                 <div><p className="mono text-3xl text-ink">{inr(showEstimate.unit * qty)}</p><p className="text-sm text-muted">{qty} {qty === 1 ? "copy" : "copies"} · Shipping calculated at checkout</p></div>
+                {teamNow.length > 0 && <p className="text-sm text-muted">{teamPicksText(teamNow)}. Priced with our usual {[isTeam("infill") && "20% infill", isTeam("layer") && "0.20 mm layers", isTeam("finish") && "raw finish", isTeam("colour") && "colour"].filter(Boolean).join(", ")}; we confirm the final price with you.</p>}
                 <dl className="grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
                   <div><dt className="text-muted">Filament</dt><dd>{showEstimate.grams} g</dd></div>
                   <div><dt className="text-muted">Print time</dt><dd>{showEstimate.printTime}</dd></div>
@@ -293,7 +323,7 @@ function Configurator({ initialMode }: { initialMode: "design" | "upload" }) {
 function Step({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
   return <section className="quote-step grid min-w-0" aria-label={title}><h2 className="quote-step-title flex items-center gap-3"><span className="mono text-[12px] text-ember">{n}</span><span className="font-semibold tracking-tight [font-size:clamp(21px,2vw,26px)]">{title}</span></h2>{children}</section>;
 }
-function SettingsGroup({ title, detail, count = 3, children, extra }: { title: string; detail?: string; count?: 3 | 4; children: React.ReactNode; extra?: React.ReactNode }) {
+function SettingsGroup({ title, detail, count = 3, children, extra }: { title: string; detail?: string; count?: 3 | 4 | 5; children: React.ReactNode; extra?: React.ReactNode }) {
   return <fieldset className="min-w-0">
     <legend className="sr-only">{title}{detail ? ` (${detail})` : ""}</legend>
     <div className="quote-settings-row">
@@ -305,9 +335,14 @@ function SettingsGroup({ title, detail, count = 3, children, extra }: { title: s
     </div>
   </fieldset>;
 }
-function Option({ name, value, selected, onChange, children }: { name: string; value: string | number; selected: boolean; onChange: () => void; children: React.ReactNode }) {
-  return <label className="quote-setting-choice">
+function Option({ name, value, selected, onChange, children, team }: { name: string; value: string | number; selected: boolean; onChange: () => void; children: React.ReactNode; team?: boolean }) {
+  return <label className={team ? "quote-setting-choice quote-setting-choice--team" : "quote-setting-choice"}>
     <input className="sr-only" type="radio" name={name} value={value} checked={selected} onChange={onChange} />
     {children}
   </label>;
+}
+function TeamOption({ name, selected, onChange }: { name: string; selected: boolean; onChange: () => void }) {
+  return <Option name={name} value="team" selected={selected} onChange={onChange} team>
+    <Sparkles size={14} aria-hidden="true" className="text-ember" /><span>Team picks</span>
+  </Option>;
 }

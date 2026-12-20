@@ -196,6 +196,13 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground);
 }
 .quote-setting-rail[data-options="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* "Team picks" + four choices: its own full-width row on phones, one row of five from 640px */
+.quote-setting-rail[data-options="5"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.quote-setting-rail[data-options="5"] > .quote-setting-choice--team { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .quote-setting-rail[data-options="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .quote-setting-rail[data-options="5"] > .quote-setting-choice--team { grid-column: auto; }
+}
 .quote-setting-choice {
   position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
   gap: 2px .3rem; min-height: 40px; padding: .22rem .15rem; border: 1px solid transparent; border-radius: 8px;
