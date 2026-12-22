@@ -7,6 +7,10 @@ import { Arrow, CtaBand, DotChapter, Faq, PageHero, SectionHead } from "@/compon
 import type { ShapeKey } from "@/components/site/dotShapes";
 import { ServiceVisual } from "@/components/site/visuals";
 import { ServiceThumb } from "@/components/site/ServiceThumb";
+import { AutomationCatalogue } from "@/components/site/AutomationCatalogue";
+import { RoboticsCatalogue } from "@/components/site/RoboticsCatalogue";
+import { EmbeddedCatalogue } from "@/components/site/EmbeddedCatalogue";
+import { SoftwareCatalogue } from "@/components/site/SoftwareCatalogue";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -40,8 +44,43 @@ export default async function ServicePage({ params }: Props) {
   const s = serviceBySlug((await params).slug);
   if (!s) notFound();
   const isFab = s.slug === "fabrication";
+  const isSoftware = s.slug === "software";
+  const isAutomation = s.slug === "ai-automation";
+  const isRobotics = s.slug === "robotics-drones";
+  const isElectronics = s.slug === "electronics-iot";
   const primary = isFab ? { href: "/quote", label: "Upload a model" } : { href: `/contact?service=${s.slug}`, label: s.cta };
   const secondary = isFab ? { href: "/contact?service=fabrication", label: "Request a bulk quote" } : { href: "#how", label: "How a project runs" };
+  const closingCta = isFab
+    ? { title: "Have a model ready?", soft: "Upload it for an instant estimate.", action: primary.label, href: primary.href }
+    : isSoftware
+      ? {
+          title: "Have an Idea? Let's Engineer the Solution.",
+          soft: "Whether you need a complete enterprise management system, a modern digital platform, or reliable backend infrastructure, we can help turn your requirements into working software.",
+          action: "Start a Conversation",
+          href: "/contact?service=software",
+        }
+      : isAutomation
+        ? {
+            title: "Let's Put Intelligence to Work.",
+            soft: "Have a process that needs to be automated, information that needs to be understood, or an idea that could benefit from AI? Let's engineer a solution around your requirements.",
+            action: "Discuss an AI Project",
+            href: "/contact?service=ai-automation",
+          }
+        : isRobotics
+          ? {
+              title: "Let's Build the Next Generation of Autonomous Systems.",
+              soft: "Whether you're developing an autonomous robot, exploring UAV technologies, or building a simulation-driven robotics platform, we can help transform your engineering concepts into functional systems.",
+              action: "Discuss a Robotics Project",
+              href: "/contact?service=robotics-drones",
+            }
+          : isElectronics
+            ? {
+                title: "Have a Hardware Idea? Let's Bring It to Life.",
+                soft: "Whether you're developing a custom electronic device, building an IoT monitoring solution, or automating a connected environment, we can help turn your engineering requirements into working systems.",
+                action: "Discuss Your Hardware Project",
+                href: "/contact?service=electronics-iot",
+              }
+      : { title: "Tell us what you are building.", soft: "Send a few lines. We reply with questions, then a scoped proposal.", action: primary.label, href: primary.href };
 
   const dots = DOTS[s.slug] ?? ["gears", "bulb", "checklist", "shield"];
 
@@ -72,28 +111,39 @@ export default async function ServicePage({ params }: Props) {
         </dl>
       </div>
 
-      <DotChapter id="build" shape={dots[1]} side="right" eyebrow="Capabilities" title="What we build." soft={`${s.groups.length} areas, one team.`}>
-        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
-          {s.groups.map((g, gi) => (
-            <div key={g.title} className="grid content-start gap-4">
-              <p className="flex items-baseline gap-3">
-                <span className="mono text-[12px] text-ember">{String(gi + 1).padStart(2, "0")}</span>
-                <span className="h3">{g.title}</span>
-              </p>
-              <ul className="rows">
-                {g.items.map((it) => <li key={it} className="py-2.5 text-[15px] leading-snug text-muted">{it}</li>)}
-              </ul>
+      {isSoftware ? (
+        <SoftwareCatalogue tools={s.tools} />
+      ) : isAutomation ? (
+        <AutomationCatalogue tools={s.tools} />
+      ) : isRobotics ? (
+        <RoboticsCatalogue tools={s.tools} />
+      ) : isElectronics ? (
+        <EmbeddedCatalogue tools={s.tools} />
+      ) : (
+        <>
+          <DotChapter id="build" shape={dots[1]} side="right" eyebrow="Capabilities" title="What we build." soft={`${s.groups.length} areas, one team.`}>
+            <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
+              {s.groups.map((g, gi) => (
+                <div key={g.title} className="grid content-start gap-4">
+                  <p className="flex items-baseline gap-3">
+                    <span className="mono text-[12px] text-ember">{String(gi + 1).padStart(2, "0")}</span>
+                    <span className="h3">{g.title}</span>
+                  </p>
+                  <ul className="rows">
+                    {g.items.map((it) => <li key={it} className="py-2.5 text-[15px] leading-snug text-muted">{it}</li>)}
+                  </ul>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </DotChapter>
+          </DotChapter>
 
-      {/* the work itself, in its own band so nothing sits on it */}
-      <section className="pb-[var(--rhythm)]" aria-label={`${s.name} in practice`}>
-        <div className="wrap grid lg:grid-cols-12">
-          <div className="lg:col-span-10 lg:col-start-2"><ServiceVisual service={s} /></div>
-        </div>
-      </section>
+          <section className="pb-[var(--rhythm)]" aria-label={`${s.name} in practice`}>
+            <div className="wrap grid lg:grid-cols-12">
+              <div className="lg:col-span-10 lg:col-start-2"><ServiceVisual service={s} /></div>
+            </div>
+          </section>
+        </>
+      )}
 
       <DotChapter id="how" shape={dots[2]} side="left" eyebrow="Process" title="How a project runs." soft="Four stages, each signed off.">
         <ol className="grid gap-0">
@@ -156,7 +206,7 @@ export default async function ServicePage({ params }: Props) {
         </div>
       </section>
 
-      <CtaBand title={isFab ? "Have a model ready?" : "Tell us what you are building."} soft={isFab ? "Upload it for an instant estimate." : "Send a few lines. We reply with questions, then a scoped proposal."} action={primary.label} href={primary.href} />
+      <CtaBand {...closingCta} />
     </>
   );
 }

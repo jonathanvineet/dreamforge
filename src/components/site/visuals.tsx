@@ -16,56 +16,48 @@ export function ServiceVisual({ service, priority = false }: { service: Service;
   );
 }
 
-const ORDERS = [
-  { id: "SO-1042", who: "Kaveri Textiles", what: "Dye-house controller, 4 units", due: "12 Dec", state: "In production", tone: "ember" },
-  { id: "SO-1041", who: "Annai Stores", what: "Billing terminal licence", due: "11 Dec", state: "Ready", tone: "green" },
-  { id: "SO-1039", who: "Marina Dental", what: "Booking portal, phase 2", due: "18 Dec", state: "In review", tone: "blue" },
-  { id: "SO-1036", who: "Coastal Agro", what: "Tank sensors, 12 units", due: "20 Dec", state: "Awaiting parts", tone: "muted" },
+const SAMPLE_QUEUE = [
+  { id: "Order A", item: "Item A", state: "In progress" },
+  { id: "Order B", item: "Item B", state: "Ready" },
+  { id: "Order C", item: "Item C", state: "Queued" },
 ] as const;
 
-const TONE: Record<string, string> = {
-  ember: "bg-[rgb(255_106_26/0.14)] text-[#ff9a6b]",
-  green: "bg-[rgb(70_200_120/0.13)] text-[#7fdca3]",
-  blue: "bg-[rgb(90_150_255/0.14)] text-[#9dbbff]",
-  muted: "bg-fg/[0.06] text-muted",
-};
-
-/** An order-management screen: the sort of ERP module we build. Sample data, drawn in HTML. */
+/** An anonymised ERP-style interface with representative sample content. */
 export function SoftwareUI() {
   return (
-    <div className="frame select-none bg-[#131315] text-[13px] shadow-[0_40px_80px_-40px_rgb(0_0_0/0.9)]" role="img" aria-label="An order management screen with open orders, their customers, due dates and status">
+    <div className="frame select-none bg-[#131315] text-[13px] shadow-[0_40px_80px_-40px_rgb(0_0_0/0.9)]" role="img" aria-label="An anonymised representative ERP interface with sample order, inventory, and production content">
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-fg/10" /><span className="h-2.5 w-2.5 rounded-full bg-fg/10" /><span className="h-2.5 w-2.5 rounded-full bg-fg/10" />
-        <span className="mono ml-3 rounded-md bg-fg/[0.04] px-3 py-1 text-[11px] text-faint">ops.yourcompany.in/orders</span>
+        <span className="mono ml-3 rounded-md bg-fg/[0.04] px-3 py-1 text-[11px] text-faint">Representative UI · anonymised sample</span>
       </div>
       <div className="grid grid-cols-[132px_1fr] max-sm:grid-cols-1">
         <aside className="grid content-start gap-1 border-r border-line p-3 text-muted max-sm:hidden">
-          {["Orders", "Production", "Stock", "Quotes", "Customers", "Reports"].map((x, i) => (
+          {["Overview", "Orders", "Inventory", "Purchasing", "Production", "Billing"].map((x, i) => (
             <span key={x} className={`rounded-lg px-3 py-2 ${i === 0 ? "bg-fg/[0.06] text-ink" : ""}`}>{x}</span>
           ))}
         </aside>
         <div className="grid gap-4 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[16px] font-medium text-ink">Open orders</p>
-            <span className="rounded-full bg-ember px-3 py-1.5 text-[12px] font-medium text-ember-ink">New order</span>
+            <p className="text-[16px] font-medium text-ink">Business operations</p>
+            <span className="rounded-full bg-ember px-3 py-1.5 text-[12px] font-medium text-ember-ink">Create order</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {[["Open", "42"], ["Due this week", "9"], ["Stock alerts", "3"]].map(([k, v], i) => (
-              <div key={k} className="rounded-xl border border-line bg-fg/[0.02] p-3">
-                <p className="text-[11px] text-faint">{k}</p>
-                <p className={`mono mt-1 text-[20px] ${i === 2 ? "text-[#ff9a6b]" : "text-ink"}`}>{v}</p>
+            {["Orders", "Inventory", "Production"].map((label) => (
+              <div key={label} className="rounded-xl border border-line bg-fg/[0.02] p-3">
+                <p className="text-[11px] text-faint">WORKSPACE</p>
+                <p className="mt-1 text-[15px] text-ink">{label}</p>
               </div>
             ))}
           </div>
           <div className="overflow-hidden rounded-xl border border-line">
-            {ORDERS.map((o, i) => (
-              <div key={o.id} className={`grid grid-cols-[64px_1fr_auto] items-center gap-3 px-3 py-2.5 ${i ? "border-t border-line" : ""}`}>
-                <span className="mono text-[11px] text-faint">{o.id}</span>
+            {SAMPLE_QUEUE.map((row, i) => (
+              <div key={row.id} className={`grid grid-cols-[64px_1fr_auto] items-center gap-3 px-3 py-2.5 ${i ? "border-t border-line" : ""}`}>
+                <span className="mono text-[11px] text-faint">{row.id}</span>
                 <span className="min-w-0">
-                  <span className="block truncate text-ink">{o.who}</span>
-                  <span className="block truncate text-[12px] text-faint">{o.what} · due {o.due}</span>
+                  <span className="block truncate text-ink">{row.item}</span>
+                  <span className="block truncate text-[12px] text-faint">Representative workflow</span>
                 </span>
-                <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] ${TONE[o.tone]}`}>{o.state}</span>
+                <span className="whitespace-nowrap rounded-full bg-fg/[0.06] px-2.5 py-1 text-[11px] text-muted">{row.state}</span>
               </div>
             ))}
           </div>
