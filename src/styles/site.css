@@ -284,6 +284,69 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   }
   @media (prefers-reduced-motion: reduce) { .ai-category__visual { animation: none; } }
 
+  /* the CAD and product design catalogue */
+  .cad-catalogue__tools { display: grid; gap: 16px; border-block: 1px solid var(--line); padding-block: 22px; }
+  .cad-category { display: grid; gap: 32px; border-top: 1px solid var(--line); padding-block: clamp(52px, 7vw, 96px); }
+  .cad-category__feature { display: grid; align-items: center; gap: clamp(28px, 5vw, 64px); }
+  .cad-category__copy { display: grid; align-content: start; justify-items: start; gap: 20px; }
+  .cad-category__number { color: var(--ember); font-size: 13px; letter-spacing: 0.08em; }
+  .cad-category__cta { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
+  .cad-category__cta svg { color: var(--ember); transition: transform .25s cubic-bezier(.22,1,.36,1); }
+  .cad-category__cta:hover svg { transform: translateX(4px); }
+  .cad-category__visual { min-width: 0; }
+  .cad-preview { display: grid; width: 100%; min-width: 0; min-height: 340px; grid-template-rows: minmax(280px, 1fr) auto; aspect-ratio: 16 / 10; transition: transform .3s cubic-bezier(.22,1,.36,1), border-color .25s; }
+  .cad-preview:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .cad-preview__figure { min-width: 0; min-height: 0; margin: 0; overflow: hidden; }
+  .cad-preview__details { border-top: 1px solid var(--line); }
+  .cad-preview__details > summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding-inline: 16px; color: var(--muted); cursor: pointer; font-size: 12px; list-style: none; }
+  .cad-preview__details > summary::-webkit-details-marker, .cad-capability__summary::-webkit-details-marker { display: none; }
+  .cad-preview__details > p { padding: 0 16px 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .cad-preview__toggle, .cad-capability__toggle { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .2s, color .2s, border-color .2s; }
+  .cad-preview__details[open] .cad-preview__toggle, .cad-capability__details[open] .cad-capability__toggle { transform: rotate(45deg); color: var(--ember); border-color: var(--ember); }
+  .cad-visual__header { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--faint); font-size: 9px; letter-spacing: 0.06em; }
+  .cad-visual__tag { border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 8px; color: var(--muted); font-size: 8px; white-space: nowrap; }
+  .cad-visual, .cad-fit-check { display: grid; width: 100%; min-width: 0; height: 100%; min-height: 280px; gap: 14px; background: var(--surface); padding: clamp(14px, 2.5vw, 24px); }
+  .cad-visual { grid-template-rows: auto minmax(0, 1fr); }
+  .cad-visual__viewport, .cad-drawing__viewport { position: relative; min-width: 0; min-height: 220px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background-color: var(--ground); background-image: linear-gradient(rgb(var(--fg) / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--fg) / 0.035) 1px, transparent 1px); background-size: 22px 22px; }
+  .cad-visual__viewport > svg, .cad-drawing__viewport > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cad-model__part > path { fill: rgb(var(--fg) / 0.035); stroke: var(--line-strong); stroke-width: 2; }
+  .cad-model__part > .cad-model__edge { fill: none; stroke: var(--faint); stroke-dasharray: 4 5; stroke-width: 1.2; }
+  .cad-model__part > ellipse { fill: var(--ground); stroke: var(--ember); stroke-width: 2; }
+  .cad-model__dimensions, .cad-drawing__dimensions { fill: none; stroke: var(--ember); stroke-width: 1.5; }
+  .cad-model__dimensions text, .cad-drawing__dimensions text { fill: var(--muted); stroke: none; font: 11px var(--font-mono), ui-monospace, monospace; }
+  .cad-model__labels { fill: var(--faint); font: 9px var(--font-mono), ui-monospace, monospace; letter-spacing: .08em; }
+  .cad-visual__axis, .cad-drawing__note { position: absolute; right: 12px; bottom: 10px; color: var(--faint); font-size: 8px; }
+  .cad-fit-check { grid-template-rows: auto minmax(180px, 1fr) auto; }
+  .cad-fit-check__figure { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; margin: 0; border-radius: 10px; background: var(--ground); }
+  .cad-fit-check__image { width: 100%; height: 100%; min-height: 180px; max-height: 290px; object-fit: cover; object-position: center; }
+  .cad-fit-check__figure figcaption { padding: 7px 10px; color: var(--muted); font-size: 9px; }
+  .cad-fit-check__footer { color: var(--faint); font-size: 8px; letter-spacing: .08em; }
+  .cad-drawing__geometry { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+  .cad-drawing__geometry circle { fill: var(--ground); stroke: var(--ember); }
+  .cad-drawing__center { stroke: var(--faint); stroke-dasharray: 5 5; stroke-width: 1; }
+  .cad-drawing__dimensions { font-size: 8px; }
+  .cad-capabilities { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: clamp(24px, 5vw, 64px); }
+  .cad-capability { display: grid; min-width: 0; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-block: 12px; }
+  .cad-capability__index { padding-top: 8px; color: var(--faint); font-size: 11px; }
+  .cad-capability__details { min-width: 0; }
+  .cad-capability__summary { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); cursor: pointer; list-style: none; }
+  .cad-capability__summary [role="heading"] { font-size: clamp(18px, 1.5vw, 21px); }
+  .cad-capability__details > p { padding: 8px 40px 8px 0; }
+  @media (min-width: 640px) {
+    .cad-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .cad-category__feature { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+    .cad-category--reverse .cad-category__copy { order: 2; }
+    .cad-category--reverse .cad-category__visual { order: 1; }
+  }
+  @supports (animation-timeline: view()) {
+    .cad-category__visual { animation: catalogue-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cad-category__visual { animation: none; }
+  }
+
   /* the robotics and autonomous systems catalogue */
   .robotics-catalogue__tools { display: grid; gap: 16px; border-block: 1px solid var(--line); padding-block: 22px; }
   .robotics-category { display: grid; gap: 32px; border-top: 1px solid var(--line); padding-block: clamp(52px, 7vw, 96px); }
@@ -305,38 +368,11 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .robotics-preview__details[open] .robotics-preview__toggle, .robotics-capability__details[open] .robotics-capability__toggle { transform: rotate(45deg); color: var(--ember); border-color: var(--ember); }
   .robotics-visual__header { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--faint); font-size: 9px; letter-spacing: 0.06em; }
   .robotics-visual__tag { border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 8px; color: var(--muted); font-size: 8px; white-space: nowrap; }
-  .robotics-navigation, .robotics-simulation, .robotics-hardware { display: grid; width: 100%; min-width: 0; height: 100%; min-height: 280px; gap: 14px; background: var(--surface); padding: clamp(14px, 2.5vw, 24px); }
-  .robotics-navigation { grid-template-rows: auto auto minmax(120px, 1fr); }
-  .robotics-navigation__pipeline { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr); align-items: center; gap: 5px; }
-  .robotics-navigation__node { display: grid; min-width: 0; min-height: 62px; align-content: center; gap: 6px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px; background: rgb(var(--fg) / 0.02); }
-  .robotics-navigation__node--active { border-color: rgb(255 91 31 / 0.4); background: var(--ember-soft); }
-  .robotics-navigation__node .mono { color: var(--faint); font-size: 7px; letter-spacing: 0.04em; }
-  .robotics-navigation__node strong { color: var(--ink); font-size: 10px; font-weight: 500; line-height: 1.3; }
-  .robotics-navigation__arrow { width: 12px; height: 12px; justify-self: center; color: var(--ember); }
-  .robotics-navigation__map { position: relative; min-width: 0; min-height: 130px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background-color: var(--ground); background-image: linear-gradient(rgb(var(--fg) / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--fg) / 0.035) 1px, transparent 1px); background-size: 22px 22px; }
-  .robotics-navigation__map > .mono { position: absolute; z-index: 1; top: 10px; left: 12px; color: var(--faint); font-size: 8px; }
-  .robotics-navigation__map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .robotics-map__walls, .robotics-world__structure { fill: none; stroke: var(--line-strong); stroke-width: 2; }
-  .robotics-map__route, .robotics-world__route { fill: none; stroke: var(--ember); stroke-width: 3; stroke-dasharray: 8 7; animation: robotics-route 12s linear infinite; }
-  .robotics-map__pose { fill: var(--ember); stroke: var(--ground); stroke-width: 3; }
-  .robotics-map__goal { fill: var(--ground); stroke: var(--ember); stroke-width: 3; }
-  .robotics-map__points { fill: var(--muted); opacity: .7; }
-  .robotics-navigation__map-labels { position: absolute; right: 12px; bottom: 10px; left: 12px; display: flex; justify-content: space-between; color: var(--faint); font: 8px var(--font-mono), ui-monospace, monospace; }
-  .robotics-simulation { grid-template-rows: auto minmax(180px, 1fr) auto; }
-  .robotics-simulation__world { position: relative; min-width: 0; min-height: 180px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background-color: var(--ground); background-image: linear-gradient(rgb(var(--fg) / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--fg) / 0.04) 1px, transparent 1px); background-size: 24px 24px; }
-  .robotics-simulation__world > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .robotics-world__structure { stroke-width: 3; }
-  .robotics-world__route { stroke-width: 3; }
-  .robotics-world__sensor { fill: var(--ember); stroke: var(--ground); stroke-width: 3; }
-  .robotics-world__sensor-ring { fill: none; stroke: var(--ember); stroke-width: 1.5; stroke-dasharray: 4 5; opacity: .7; }
-  .robotics-world__beam { fill: none; stroke: var(--ember); stroke-width: 1.5; opacity: .7; }
-  .robotics-world__goal { fill: var(--ground); stroke: var(--ember); stroke-width: 3; }
-  .robotics-simulation__axis, .robotics-simulation__model { position: absolute; color: var(--faint); font-size: 8px; }
-  .robotics-simulation__axis { top: 10px; left: 12px; }
-  .robotics-simulation__model { right: 12px; bottom: 10px; }
-  .robotics-simulation__sensors { display: flex; flex-wrap: wrap; gap: 8px; }
-  .robotics-simulation__sensors span { border: 1px solid var(--line); border-radius: 999px; padding: 5px 9px; color: var(--muted); font-size: 9px; }
-  .robotics-hardware { grid-template-rows: auto minmax(180px, 1fr) auto; }
+  .robotics-image-visual { display: grid; width: 100%; min-width: 0; height: 100%; min-height: 280px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; background: var(--surface); padding: clamp(14px, 2.5vw, 24px); }
+  .robotics-image-visual__media { display: grid; min-width: 0; min-height: 0; place-items: center; overflow: hidden; border-radius: 10px; background: var(--ground); }
+  .robotics-image-visual__image { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .robotics-image-visual__caption { color: var(--faint); font-size: 8px; letter-spacing: .05em; }
+  .robotics-hardware { display: grid; width: 100%; min-width: 0; height: 100%; min-height: 280px; grid-template-rows: auto minmax(180px, 1fr) auto; gap: 14px; background: var(--surface); padding: clamp(14px, 2.5vw, 24px); }
   .robotics-hardware__photo { min-width: 0; min-height: 0; overflow: hidden; border-radius: 10px; background: var(--ground); }
   .robotics-hardware__image { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
   .robotics-hardware__caption { display: grid; gap: 6px; color: var(--muted); font-size: 10px; }
@@ -348,14 +384,8 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .robotics-capability__summary { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); cursor: pointer; list-style: none; }
   .robotics-capability__summary [role="heading"] { font-size: clamp(18px, 1.5vw, 21px); }
   .robotics-capability__details > p { padding: 8px 40px 8px 0; }
-  @keyframes robotics-route { to { stroke-dashoffset: -120; } }
   @media (min-width: 640px) {
     .robotics-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 639px) {
-    .robotics-navigation__pipeline { grid-template-columns: minmax(0, 1fr); gap: 7px; }
-    .robotics-navigation__node { min-height: 42px; }
-    .robotics-navigation__arrow { transform: rotate(90deg); }
   }
   @media (min-width: 1024px) {
     .robotics-category__feature { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
@@ -367,7 +397,6 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   }
   @media (prefers-reduced-motion: reduce) {
     .robotics-category__visual { animation: none; }
-    .robotics-map__route, .robotics-world__route { animation: none; }
   }
 
   /* the embedded systems and IoT solutions catalogue */
@@ -391,42 +420,22 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .embedded-preview__details[open] .embedded-preview__toggle, .embedded-capability__details[open] .embedded-capability__toggle { transform: rotate(45deg); color: var(--ember); border-color: var(--ember); }
   .embedded-visual__header { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--faint); font-size: 9px; letter-spacing: 0.06em; }
   .embedded-visual__tag { border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 8px; color: var(--muted); font-size: 8px; white-space: nowrap; }
+  .embedded-preview--iot, .embedded-preview--smart-home { grid-template-rows: auto auto; aspect-ratio: auto; }
+  .embedded-preview--iot .embedded-preview__figure, .embedded-preview--smart-home .embedded-preview__figure { overflow: visible; }
   .embedded-hardware, .iot-architecture, .smart-home { display: grid; width: 100%; min-width: 0; height: 100%; min-height: 300px; gap: 14px; background: var(--surface); padding: clamp(14px, 2.5vw, 24px); }
   .embedded-hardware { grid-template-rows: auto minmax(180px, 1fr) auto; }
   .embedded-hardware__figure { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; margin: 0; border-radius: 10px; background: var(--ground); }
   .embedded-hardware__image { width: 100%; height: 100%; min-height: 180px; max-height: 290px; object-fit: cover; object-position: center; }
   .embedded-hardware__figure figcaption { padding: 7px 10px; color: var(--muted); font-size: 9px; }
   .embedded-hardware__footer { color: var(--faint); font-size: 8px; letter-spacing: .08em; }
-  .iot-architecture { grid-template-rows: auto auto minmax(120px, 1fr); }
-  .iot-architecture__flow { display: grid; grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr) 12px minmax(0, 1fr); align-items: center; gap: 4px; }
-  .iot-architecture__node { display: grid; min-width: 0; min-height: 62px; align-content: center; justify-items: start; gap: 6px; border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px; background: rgb(var(--fg) / 0.02); }
-  .iot-architecture__node--active { border-color: rgb(255 91 31 / 0.4); background: var(--ember-soft); }
-  .iot-architecture__node .mono { color: var(--faint); font-size: 7px; }
-  .iot-architecture__node strong { color: var(--ink); font-size: 9px; font-weight: 500; line-height: 1.3; }
-  .iot-architecture__arrow { width: 11px; height: 11px; justify-self: center; color: var(--ember); }
-  .iot-dashboard { display: grid; min-width: 0; grid-template-rows: auto 1fr auto; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 12px; background: var(--ground); }
-  .iot-dashboard__header, .iot-dashboard__labels { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--faint); font-size: 9px; }
-  .iot-dashboard__header .mono, .iot-dashboard__chart .mono { color: var(--faint); font-size: 8px; letter-spacing: .05em; }
-  .iot-dashboard__chart { position: relative; min-height: 90px; overflow: hidden; }
-  .iot-dashboard__chart > .mono { position: absolute; z-index: 1; top: 4px; left: 0; }
-  .iot-dashboard__chart > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .iot-dashboard__grid { fill: none; stroke: var(--line); stroke-width: 1; }
-  .iot-dashboard__line { fill: none; stroke: var(--ember); stroke-width: 2; stroke-dasharray: 6 6; animation: iot-data-flow 14s linear infinite; }
-  .iot-dashboard__labels span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; color: var(--muted); }
-  .smart-home { grid-template-rows: auto 1fr; }
-  .smart-home__layout { display: grid; min-width: 0; grid-template-columns: 90px minmax(0, 1fr); gap: 14px; }
-  .smart-home__sidebar { display: grid; align-content: start; gap: 12px; border-right: 1px solid var(--line); padding: 10px 12px 10px 0; color: var(--faint); font-size: 10px; }
-  .smart-home__sidebar .mono { color: var(--muted); font-size: 8px; letter-spacing: .06em; }
-  .smart-home__content { display: grid; min-width: 0; align-content: start; gap: 14px; }
-  .smart-home__title { display: grid; gap: 4px; }
-  .smart-home__title strong { color: var(--ink); font-size: 13px; font-weight: 500; }
-  .smart-home__title span { color: var(--faint); font-size: 9px; }
-  .smart-home__devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .smart-home__device { position: relative; display: grid; min-width: 0; min-height: 86px; align-content: center; gap: 6px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: rgb(var(--fg) / 0.02); }
-  .smart-home__device .mono { color: var(--faint); font-size: 7px; }
-  .smart-home__device strong { color: var(--ink); font-size: 10px; font-weight: 500; }
-  .smart-home__device small { color: var(--muted); font-size: 9px; }
-  .smart-home__device-mark { position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); opacity: .8; }
+  .iot-architecture { height: auto; grid-template-rows: auto minmax(180px, 1fr); }
+  .iot-dashboard, .smart-home__screenshot { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; overflow: hidden; margin: 0; border: 1px solid var(--line); border-radius: 11px; background: var(--ground); }
+  .iot-dashboard { min-height: 180px; }
+  .smart-home { height: auto; grid-template-rows: auto auto; }
+  .smart-home__screenshot { grid-template-rows: auto auto; }
+  .embedded-dashboard__image { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .smart-home__screenshot .embedded-dashboard__image { height: auto; }
+  .iot-dashboard figcaption, .smart-home__screenshot figcaption { padding: 0 10px 8px; color: var(--muted); font-size: 9px; }
   .embedded-capabilities { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: clamp(24px, 5vw, 64px); }
   .embedded-capability { display: grid; min-width: 0; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-block: 12px; }
   .embedded-capability__index { padding-top: 8px; color: var(--faint); font-size: 11px; }
@@ -434,16 +443,8 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .embedded-capability__summary { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); cursor: pointer; list-style: none; }
   .embedded-capability__summary [role="heading"] { font-size: clamp(18px, 1.5vw, 21px); }
   .embedded-capability__details > p { padding: 8px 40px 8px 0; }
-  @keyframes iot-data-flow { to { stroke-dashoffset: -120; } }
   @media (min-width: 640px) {
     .embedded-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 639px) {
-    .iot-architecture__flow { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .iot-architecture__node { min-height: 42px; }
-    .iot-architecture__arrow { transform: rotate(90deg); }
-    .smart-home__layout { grid-template-columns: minmax(0, 1fr); }
-    .smart-home__sidebar { display: none; }
   }
   @media (min-width: 1024px) {
     .embedded-category__feature { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
@@ -455,7 +456,6 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   }
   @media (prefers-reduced-motion: reduce) {
     .embedded-category__visual { animation: none; }
-    .iot-dashboard__line { animation: none; }
   }
 
   /* forms */

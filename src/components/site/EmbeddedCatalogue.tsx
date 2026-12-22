@@ -27,7 +27,7 @@ const CATEGORIES = [
       "Connected monitoring solutions that collect real-time information from physical environments, provide remote visibility, and enable timely automated responses.",
     visual: "iot",
     example:
-      "Representative architecture: sensor readings move through a microcontroller and network connection to backend services, dashboards, and configured alerts.",
+      "Representative dashboard view showing reservoir level, site location, and environmental readings. User-supplied reference imagery; no live device connection is implied.",
     capabilities: [
       { title: "Environmental Monitoring", description: "Temperature, humidity, and environmental parameter monitoring with real-time data collection." },
       { title: "Water-Level Monitoring", description: "Tank-level sensing, water-level tracking, overflow prevention, and automated alerts." },
@@ -44,7 +44,7 @@ const CATEGORIES = [
       "Intelligent automation systems that connect household devices, simplify everyday operations, and provide centralised control over residential environments.",
     visual: "smart-home",
     example:
-      "Representative interface: a central dashboard groups lighting, curtains, appliance controls, and household monitoring without displaying real device data.",
+      "Representative smart-home dashboard with room navigation, device controls, CCTV, and energy usage. User-supplied reference imagery; no live device connection is implied.",
     capabilities: [
       { title: "Lighting Automation", description: "Smart lighting control, scheduling, remote switching, and automated lighting scenes." },
       { title: "Appliance Control", description: "Connected appliance management, remote operation, and intelligent control systems." },
@@ -81,66 +81,44 @@ function EmbeddedHardwareVisual() {
 
 function IotArchitectureVisual() {
   return (
-    <div className="iot-architecture" role="img" aria-label="Representative IoT data path from sensors through a microcontroller and connectivity to a backend, dashboard, and alerts">
+    <div className="iot-architecture" role="group" aria-label="IoT monitoring dashboard visual reference">
       <div className="embedded-visual__header">
-        <span className="mono">CONNECTED SYSTEM / SAMPLE</span>
-        <span className="embedded-visual__tag">ILLUSTRATIVE FLOW</span>
+        <span className="mono">IOT MONITORING / DASHBOARD</span>
+        <span className="embedded-visual__tag">VISUAL REFERENCE</span>
       </div>
-      <div className="iot-architecture__flow">
-        <div className="iot-architecture__node"><span className="mono">01</span><strong>Sensors</strong></div>
-        <Arrow className="iot-architecture__arrow" />
-        <div className="iot-architecture__node"><span className="mono">02</span><strong>Microcontroller</strong></div>
-        <Arrow className="iot-architecture__arrow" />
-        <div className="iot-architecture__node iot-architecture__node--active"><span className="mono">03</span><strong>Connectivity</strong></div>
-        <Arrow className="iot-architecture__arrow" />
-        <div className="iot-architecture__node"><span className="mono">04</span><strong>Backend</strong></div>
-        <Arrow className="iot-architecture__arrow" />
-        <div className="iot-architecture__node"><span className="mono">05</span><strong>Dashboard</strong></div>
-        <Arrow className="iot-architecture__arrow" />
-        <div className="iot-architecture__node"><span className="mono">06</span><strong>Alerts</strong></div>
-      </div>
-      <div className="iot-dashboard">
-        <div className="iot-dashboard__header">
-          <span className="mono">MONITORING INTERFACE / SAMPLE</span>
-          <span>Historical view</span>
-        </div>
-        <div className="iot-dashboard__chart">
-          <span className="mono">SENSOR READINGS · ILLUSTRATIVE</span>
-          <svg viewBox="0 0 640 100" preserveAspectRatio="none" aria-hidden="true">
-            <path className="iot-dashboard__grid" d="M0 25h640M0 50h640M0 75h640" />
-            <path className="iot-dashboard__line" d="M0 68c30-2 34-32 66-32s35 22 68 19 36-25 70-18 33 32 67 24 31-37 66-32 36 27 68 22 34-20 66-14 40 28 72 22 35-27 67-22" />
-          </svg>
-        </div>
-        <div className="iot-dashboard__labels"><span>Environment</span><span>Water level</span><span>Energy</span></div>
-      </div>
+      <figure className="iot-dashboard">
+        <Image
+          src="/assets/img/embedded/iot-reservoir-dashboard.webp"
+          alt="IoT reservoir dashboard showing tank level, site location, temperature, humidity, and water-level readings"
+          width={1231}
+          height={753}
+          sizes="(min-width: 1024px) 48vw, 100vw"
+          className="embedded-dashboard__image"
+        />
+        <figcaption>Reservoir and environmental monitoring · visual reference only</figcaption>
+      </figure>
     </div>
   );
 }
 
 function SmartHomeVisual() {
   return (
-    <div className="smart-home" role="img" aria-label="Representative central smart home dashboard with lighting, curtains, appliances, and household monitoring controls">
+    <div className="smart-home" role="group" aria-label="Smart-home dashboard visual reference">
       <div className="embedded-visual__header">
-        <span className="mono">HOME CONTROL / SAMPLE</span>
-        <span className="embedded-visual__tag">ILLUSTRATIVE INTERFACE</span>
+        <span className="mono">SMART HOME / DASHBOARD</span>
+        <span className="embedded-visual__tag">VISUAL REFERENCE</span>
       </div>
-      <div className="smart-home__layout">
-        <aside className="smart-home__sidebar">
-          <span className="mono">HOME</span>
-          <span>Rooms</span>
-          <span>Automations</span>
-          <span>Devices</span>
-        </aside>
-        <div className="smart-home__content">
-          <div className="smart-home__title"><strong>Connected home</strong><span>Sample control dashboard</span></div>
-          <div className="smart-home__devices">
-            <div className="smart-home__device"><span className="mono">01 / LIGHTING</span><strong>Lighting control</strong><small>Schedules · scenes</small><span className="smart-home__device-mark" /></div>
-            <div className="smart-home__device"><span className="mono">02 / CURTAINS</span><strong>Curtain routines</strong><small>Timed · user-defined</small><span className="smart-home__device-mark" /></div>
-            <div className="smart-home__device"><span className="mono">03 / APPLIANCES</span><strong>Appliance control</strong><small>Connected devices</small><span className="smart-home__device-mark" /></div>
-            <div className="smart-home__device"><span className="mono">04 / MONITORING</span><strong>Energy & water</strong><small>Household usage</small><span className="smart-home__device-mark" /></div>
-          </div>
-        </div>
-      </div>
+      <figure className="smart-home__screenshot">
+        <Image
+          src="/assets/img/embedded/smart-home-dashboard.webp"
+          alt="Smart-home dashboard showing room selection, security, Wi-Fi, lighting, appliances, and energy usage"
+          width={921}
+          height={725}
+          sizes="(min-width: 1024px) 48vw, 100vw"
+          className="embedded-dashboard__image"
+        />
+        <figcaption>Room and device controls · visual reference only</figcaption>
+      </figure>
     </div>
   );
 }
@@ -191,7 +169,7 @@ export function EmbeddedCatalogue({ tools }: { tools: readonly string[] }) {
                 </Link>
               </div>
               <div className="embedded-category__visual">
-                <div className="embedded-preview frame">
+                <div className={`embedded-preview frame ${category.visual === "iot" ? "embedded-preview--iot" : category.visual === "smart-home" ? "embedded-preview--smart-home" : ""}`}>
                   <figure className="embedded-preview__figure">
                     <CategoryVisual visual={category.visual} />
                   </figure>

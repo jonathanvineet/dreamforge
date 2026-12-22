@@ -11,6 +11,7 @@ import { AutomationCatalogue } from "@/components/site/AutomationCatalogue";
 import { RoboticsCatalogue } from "@/components/site/RoboticsCatalogue";
 import { EmbeddedCatalogue } from "@/components/site/EmbeddedCatalogue";
 import { SoftwareCatalogue } from "@/components/site/SoftwareCatalogue";
+import { CadCatalogue } from "@/components/site/CadCatalogue";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -48,6 +49,7 @@ export default async function ServicePage({ params }: Props) {
   const isAutomation = s.slug === "ai-automation";
   const isRobotics = s.slug === "robotics-drones";
   const isElectronics = s.slug === "electronics-iot";
+  const isCad = s.slug === "cad-product-design";
   const primary = isFab ? { href: "/quote", label: "Upload a model" } : { href: `/contact?service=${s.slug}`, label: s.cta };
   const secondary = isFab ? { href: "/contact?service=fabrication", label: "Request a bulk quote" } : { href: "#how", label: "How a project runs" };
   const closingCta = isFab
@@ -119,6 +121,8 @@ export default async function ServicePage({ params }: Props) {
         <RoboticsCatalogue tools={s.tools} />
       ) : isElectronics ? (
         <EmbeddedCatalogue tools={s.tools} />
+      ) : isCad ? (
+        <CadCatalogue tools={s.tools} />
       ) : (
         <>
           <DotChapter id="build" shape={dots[1]} side="right" eyebrow="Capabilities" title="What we build." soft={`${s.groups.length} areas, one team.`}>
