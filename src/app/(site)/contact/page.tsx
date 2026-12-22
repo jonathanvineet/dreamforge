@@ -33,7 +33,7 @@ export default function ContactPage() {
         }
       />
 
-      <section id="brief" className="pb-[var(--rhythm)]" aria-label="Project brief">
+      <section id="brief" className="bg-ground pb-[var(--rhythm)]" aria-label="Project brief">
         <div className="wrap grid gap-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Suspense fallback={<div className="h-[900px]" />}>

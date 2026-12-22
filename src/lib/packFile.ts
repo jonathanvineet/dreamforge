@@ -31,7 +31,7 @@ export async function gunzip(data: Blob): Promise<Blob> {
 }
 
 /** An ASCII STL as binary STL, or null if it isn't ASCII STL (binary STLs, or text that doesn't parse). */
-export function asciiStlToBinary(text: string): Uint8Array | null {
+export function asciiStlToBinary(text: string): Uint8Array<ArrayBuffer> | null {
   if (!/^\s*solid\b/i.test(text) || !/\bfacet\b/i.test(text)) return null;
   const num = "([-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)";
   const facet = new RegExp(`facet\\s+normal\\s+${num}\\s+${num}\\s+${num}\\s+outer\\s+loop\\s+vertex\\s+${num}\\s+${num}\\s+${num}\\s+vertex\\s+${num}\\s+${num}\\s+${num}\\s+vertex\\s+${num}\\s+${num}\\s+${num}\\s+endloop\\s+endfacet`, "gi");
