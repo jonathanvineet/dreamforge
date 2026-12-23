@@ -3,13 +3,16 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, X } from "lucide-react";
 import { whatsappLink } from "@/content/site";
 import { notifyEnquiry } from "@/lib/orders";
 import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, PROJECT_JOIN, enquiryNotes, projectsOf } from "@/lib/enquiries";
+import { Dropdown } from "@/components/site/Dropdown";
 import { Arrow } from "@/components/site/ui";
 
 const BriefBuild = dynamic(() => import("@/components/site/BriefBuild"), { ssr: false });
+
+const asOptions = (labels: string[]) => labels.map((label) => ({ value: label, label }));
 
 type Errors = Partial<Record<"name" | "email" | "phone" | "goal" | "consent", string>>;
 
@@ -81,7 +84,6 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
   };
 
   const picked = projectsOf(projectType);
-  const options = ENQUIRY_PROJECTS[topic] ?? [];
   const topicLabel = ENQUIRY_TOPICS.find((entry) => entry.value === topic)?.label ?? "Not sure yet";
   // the model fills the right half and stays in view while the form scrolls; on phones it opens the section
   const layout = (main: ReactNode) => (
@@ -117,17 +119,11 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
         <h2 className="h3">About your project</h2>
         <div className="field">
           <label htmlFor="topic">Which service do you need?</label>
-          <select id="topic" name="topic" className="input" value={topic} onChange={(event) => { setTopic(event.target.value); setProjectType(""); }}>
-            {ENQUIRY_TOPICS.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
-          </select>
+          <Dropdown id="topic" name="topic" placeholder="Choose a service" options={ENQUIRY_TOPICS} value={topic} onChange={(value) => { setTopic(value); setProjectType(""); }} />
         </div>
         <div className="field">
           <label htmlFor="project">What do you need? <span className="text-faint">(add as many as you like)</span></label>
-          <input type="hidden" name="project" value={projectType} />
-          <select id="project" className="input" value="" disabled={picked.length === options.length} onChange={(event) => { if (event.target.value) setProjectType([...picked, event.target.value].join(PROJECT_JOIN)); }}>
-            <option value="">{picked.length ? "Add another" : "Choose a project type"}</option>
-            {options.filter((option) => !picked.includes(option)).map((option) => <option key={option}>{option}</option>)}
-          </select>
+          <Dropdown key={topic} id="project" name="project" multiple joinWith={PROJECT_JOIN} placeholder="Choose a project type" options={asOptions(ENQUIRY_PROJECTS[topic] ?? [])} value={picked} onChange={(value) => setProjectType(value.join(PROJECT_JOIN))} />
           {picked.length > 0 && (
             <ul className="flex flex-wrap gap-2">
               {picked.map((entry) => (
@@ -136,12 +132,12 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
             </ul>
           )}
         </div>
-        <div className="field"><label htmlFor="stage">Where are you at? <span className="text-faint">(optional)</span></label><select id="stage" name="stage" className="input" defaultValue=""><option value="">Choose your stage</option>{ENQUIRY_STAGES.map((option) => <option key={option}>{option}</option>)}</select></div>
+        <div className="field"><label htmlFor="stage">Where are you at? <span className="text-faint">(optional)</span></label><Dropdown id="stage" name="stage" clearable placeholder="Choose your stage" options={asOptions(ENQUIRY_STAGES)} value={extras.stage} onChange={(stage) => setExtras((current) => ({ ...current, stage }))} /></div>
         <div className="field"><label htmlFor="goal">Anything else we should know?{projectType && <span className="text-faint"> (optional)</span>}</label><textarea id="goal" name="goal" className="input !min-h-[100px]" defaultValue={initialGoal} maxLength={3000} placeholder="Describe the idea or the problem you want to solve." {...aria("goal")} />{err("goal")}</div>
-        <details className="rounded-xl border border-line bg-ground px-4 py-3">
-          <summary className="cursor-pointer text-sm font-medium text-ink">Budget, timing and existing tools <span className="font-normal text-muted">(optional)</span></summary>
+        <details className="more-details rounded-xl border border-line bg-ground px-4 py-3">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium text-ink"><span>Budget, timing and existing tools <span className="font-normal text-muted">(optional)</span></span><ChevronDown size={18} className="more-details__chevron" aria-hidden="true" /></summary>
           <div className="mt-4 grid gap-5">
-            <div className="field"><label htmlFor="budget">Approximate budget</label><select id="budget" name="budget" className="input" defaultValue=""><option value="">Select a range</option>{ENQUIRY_BUDGETS.map((option) => <option key={option}>{option}</option>)}</select></div>
+            <div className="field"><label htmlFor="budget">Approximate budget</label><Dropdown id="budget" name="budget" clearable placeholder="Select a range" options={asOptions(ENQUIRY_BUDGETS)} value={extras.budget} onChange={(budget) => setExtras((current) => ({ ...current, budget }))} /></div>
             <div className="field"><label htmlFor="date">Ideal date</label><input id="date" name="date" className="input" maxLength={150} placeholder="e.g. before the March trade fair" /></div>
             <div className="field"><label htmlFor="tools">Tools or systems you already use</label><input id="tools" name="tools" className="input" maxLength={500} placeholder="Tally, Google Sheets, Zoho..." /></div>
           </div>
