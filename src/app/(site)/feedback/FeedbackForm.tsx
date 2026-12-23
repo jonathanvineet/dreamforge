@@ -1,8 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Star } from "lucide-react";
 import { SERVICES } from "@/content/services";
 import { whatsappLink } from "@/content/site";
@@ -11,11 +12,14 @@ import { notifyEnquiry } from "@/lib/orders";
 import { Dropdown } from "@/components/site/Dropdown";
 import { Arrow } from "@/components/site/ui";
 
+const DotModules = dynamic(() => import("@/components/site/BriefBuild").then((m) => m.DotModules), { ssr: false });
+
 type Errors = Partial<Record<"rating" | "message" | "name" | "email", string>>;
 const WORDS = ["", "Poor", "Not great", "Fine", "Good", "Excellent"];
 const SERVICE_OPTIONS = SERVICES.map((s) => ({ value: s.slug, label: s.name }));
 
-export function FeedbackForm() {
+/** `intro` is the page heading. The star beside the form fills in with the rating. */
+export function FeedbackForm({ intro }: { intro: ReactNode }) {
   const asked = Number(useSearchParams().get("rating"));
   const [rating, setRating] = useState(Number.isInteger(asked) && asked >= 1 && asked <= 5 ? asked : 0);
   const [service, setService] = useState("");
@@ -55,8 +59,18 @@ export function FeedbackForm() {
     }
   };
 
+  const star = useMemo(() => [{ id: "rating", label: WORDS[rating], shape: `rating:${rating}` }], [rating]);
+  const layout = (main: ReactNode) => (
+    <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="h-[40svh] min-h-[300px] lg:sticky lg:top-24 lg:order-last lg:col-span-5 lg:h-[calc(100svh-8rem)] lg:max-h-[720px]">
+        <DotModules modules={star} sent={state === "sent"} />
+      </div>
+      <div className="relative z-[1] grid content-start gap-10 lg:col-span-7">{intro}{main}</div>
+    </div>
+  );
+
   if (state === "sent") {
-    return (
+    return layout(
       <div className="card grid gap-5 p-8 sm:p-10" role="status">
         <CheckCircle2 className="text-ember" size={32} strokeWidth={1.5} />
         <p className="h2">Thank you. We’ve got it.</p>
@@ -69,7 +83,7 @@ export function FeedbackForm() {
   const err = (k: keyof Errors) => errors[k] && <p id={`${k}-error`} className="error">{errors[k]}</p>;
   const aria = (k: keyof Errors) => ({ "aria-invalid": !!errors[k] || undefined, "aria-describedby": errors[k] ? `${k}-error` : undefined });
 
-  return (
+  return layout(
     <form ref={form} onSubmit={submit} noValidate className="grid gap-6 rounded-[22px] border border-line-strong bg-surface p-5 sm:p-7">
       <fieldset className="grid gap-3" aria-describedby={errors.rating ? "rating-error" : undefined}>
         <legend className="mb-3 text-[14px] font-medium text-ink">Your rating</legend>

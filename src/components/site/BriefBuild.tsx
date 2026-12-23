@@ -234,14 +234,10 @@ function createCloud(host: HTMLElement, labels: HTMLElement) {
   };
 }
 
-export default function BriefBuild({ topic, topicLabel, projects, stage, budget, date, tools, goal, sent }: BriefAnswers & { sent: boolean }) {
+/** Any set of modules, formed out of dots. Pass a stable `modules` array; a changed shape flows into the new one. */
+export function DotModules({ modules, stage = "", sent }: { modules: ModuleSpec[]; stage?: string; sent: boolean }) {
   const host = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null);
   const cloud = useRef<ReturnType<typeof createCloud> | null>(null);
-  const joined = projects.join("|");
-  const modules = useMemo(
-    () => modulesOf({ topic, topicLabel, projects: joined ? joined.split("|") : [], stage, budget, date, tools, goal }),
-    [topic, topicLabel, joined, stage, budget, date, tools, goal],
-  );
 
   useEffect(() => {
     if (!host.current || !labels.current) return;
@@ -256,4 +252,13 @@ export default function BriefBuild({ topic, topicLabel, projects, stage, budget,
       <div ref={labels} className="brief-build__labels">{modules.map((m) => <span key={m.id} data-module={m.id}>{m.label}</span>)}</div>
     </div>
   );
+}
+
+export default function BriefBuild({ topic, topicLabel, projects, stage, budget, date, tools, goal, sent }: BriefAnswers & { sent: boolean }) {
+  const joined = projects.join("|");
+  const modules = useMemo(
+    () => modulesOf({ topic, topicLabel, projects: joined ? joined.split("|") : [], stage, budget, date, tools, goal }),
+    [topic, topicLabel, joined, stage, budget, date, tools, goal],
+  );
+  return <DotModules modules={modules} stage={stage} sent={sent} />;
 }
