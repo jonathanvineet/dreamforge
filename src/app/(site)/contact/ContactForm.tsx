@@ -3,10 +3,10 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, X } from "lucide-react";
 import { whatsappLink } from "@/content/site";
 import { notifyEnquiry } from "@/lib/orders";
-import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, enquiryNotes } from "@/lib/enquiries";
+import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, PROJECT_JOIN, enquiryNotes, projectsOf } from "@/lib/enquiries";
 import { Arrow } from "@/components/site/ui";
 
 const SoftwareBuild = dynamic(() => import("@/components/site/SoftwareBuild"), { ssr: false, loading: () => <div className="bld"><div className="bld-stage" /><p className="bld-caption" /></div> });
@@ -81,12 +81,13 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
   };
 
   const software = topic === "software";
+  const picked = projectsOf(projectType);
   // phones: the workbench sits above the form and the cards below it; desktop: both share the sticky right column
   const layout = (main: ReactNode) => (
     <div className="grid gap-8 lg:grid-cols-12 lg:gap-16">
       <div className="min-w-0 lg:col-span-7">{main}</div>
       <aside className={`contents lg:sticky lg:top-28 lg:grid lg:content-start lg:gap-4 lg:self-start ${software ? "lg:col-span-5 lg:col-start-8" : "lg:col-span-4 lg:col-start-9"}`}>
-        {software && <div className="order-first min-w-0 lg:order-none"><SoftwareBuild brief={{ project: projectType, ...extras }} sent={state === "sent"} /></div>}
+        {software && <div className="order-first min-w-0 lg:order-none"><SoftwareBuild brief={{ projects: projectType, ...extras }} sent={state === "sent"} /></div>}
         <div className="grid min-w-0 content-start gap-4">{contactCards}</div>
       </aside>
     </div>
@@ -118,8 +119,24 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
           </select>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <div className="field"><label htmlFor="project">What do you need?</label><select id="project" name="project" className="input" value={projectType} onChange={(event) => setProjectType(event.target.value)}><option value="">Choose a project type</option>{ENQUIRY_PROJECTS[topic]?.map((option) => <option key={option}>{option}</option>)}</select></div>
-          <div className="field"><label htmlFor="stage">Where are you at? <span className="text-faint">(optional)</span></label><select id="stage" name="stage" className="input" defaultValue=""><option value="">Choose your stage</option>{ENQUIRY_STAGES.map((option) => <option key={option}>{option}</option>)}</select></div>
+          {software ? (
+            <div className="field content-start">
+              <label htmlFor="project">What do you need? <span className="text-faint">(add as many as you like)</span></label>
+              <input type="hidden" name="project" value={projectType} />
+              <select id="project" className="input" value="" disabled={picked.length === ENQUIRY_PROJECTS.software.length} onChange={(event) => { if (event.target.value) setProjectType([...picked, event.target.value].join(PROJECT_JOIN)); }}>
+                <option value="">{picked.length ? "Add another" : "Choose a project type"}</option>
+                {ENQUIRY_PROJECTS.software.filter((option) => !picked.includes(option)).map((option) => <option key={option}>{option}</option>)}
+              </select>
+              {picked.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {picked.map((entry) => (
+                    <li key={entry}><button type="button" className="chip" aria-label={`Remove ${entry}`} onClick={() => setProjectType(picked.filter((other) => other !== entry).join(PROJECT_JOIN))}>{entry} <X size={14} className="text-muted" /></button></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : <div className="field"><label htmlFor="project">What do you need?</label><select id="project" name="project" className="input" value={projectType} onChange={(event) => setProjectType(event.target.value)}><option value="">Choose a project type</option>{ENQUIRY_PROJECTS[topic]?.map((option) => <option key={option}>{option}</option>)}</select></div>}
+          <div className="field content-start"><label htmlFor="stage">Where are you at? <span className="text-faint">(optional)</span></label><select id="stage" name="stage" className="input" defaultValue=""><option value="">Choose your stage</option>{ENQUIRY_STAGES.map((option) => <option key={option}>{option}</option>)}</select></div>
         </div>
         <div className="field"><label htmlFor="goal">Anything else we should know?{projectType && <span className="text-faint"> (optional)</span>}</label><textarea id="goal" name="goal" className="input !min-h-[100px]" defaultValue={initialGoal} maxLength={3000} placeholder="Describe the idea or the problem you want to solve." {...aria("goal")} />{err("goal")}</div>
         <details className="rounded-xl border border-line bg-ground px-4 py-3">

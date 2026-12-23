@@ -19,6 +19,10 @@ export const ENQUIRY_PROJECTS: Record<string, string[]> = {
   unsure: ["New project", "Improve something existing", "Explore an idea", "Other / not sure"],
 };
 
+/** A software brief can hold several project types; they travel as one string. */
+export const PROJECT_JOIN = " + ";
+export const projectsOf = (project: string) => (project ? project.split(PROJECT_JOIN) : []);
+
 export const ENQUIRY_STAGES = ["Just an idea", "Requirements ready", "Existing system or prototype", "Ready to start"];
 export const ENQUIRY_BUDGETS = ["Under ₹50,000", "₹50,000 to ₹2 lakh", "₹2 to ₹10 lakh", "Over ₹10 lakh", "Not sure"];
 export const ENQUIRY_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

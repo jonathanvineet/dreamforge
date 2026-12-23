@@ -2,19 +2,20 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { Piece, UNIT, palette, ramp } from "./workbench/bench";
-import { LEVELS, buildDate, buildLevel, buildNotes, buildOpenBudget, buildProject, buildStage, buildTool } from "./workbench/pieces";
+import { projectsOf } from "@/lib/enquiries";
+import { Piece, UNIT, palette, phase, ramp } from "./workbench/bench";
+import { LEVELS, LOW, S, TALL, budgetFloor, dateFloor, notesFloor, productFloor, stageFloor, toolsFloor, type Brief } from "./workbench/pieces";
 
-/* The software brief, built live in 3D. Each answer in the form adds a piece to the same plate and everything already
-   there stays; changing an answer swaps only its own piece. Drag to turn it. */
+/* The software brief as one tower, built live in 3D. Every answer lands as a new floor on top of the last, in the order
+   it was given. The floors belong together: they share one brief (see pieces.ts), and sparks climb the corner from each
+   floor to the products it feeds. Drag to turn it. */
 
-export interface SoftwareBrief { project: string; stage: string; budget: string; date: string; tools: string; goal: string }
+export interface SoftwareBrief { projects: string; stage: string; budget: string; date: string; tools: string; goal: string }
 
 const splitTools = (s: string) => s.split(/,|;|\band\b/i).map((t) => t.trim()).filter(Boolean).slice(0, 3);
-const FOV = 24, SPAN = 9.5, TILT = Math.PI / 6;
+const FOV = 24, TILT = THREE.MathUtils.degToRad(24), PLATE = 200, INSET = (PLATE - S) / 2, GAP = 4;
 
-type Slot = { key: string; piece: Piece };
-type Want = { key: string; cx: number; cy: number; delay?: number; build: (k: Piece) => void };
+type Floor = { slot: string; key: string; piece: Piece };
 
 function createBench(host: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -27,7 +28,7 @@ function createBench(host: HTMLElement) {
   const font = getComputedStyle(document.body).fontFamily;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 4, 60);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 2, 160);
   const sky = new THREE.HemisphereLight(0xffffff, 0x8a8a92, 1.7);
   const key = new THREE.DirectionalLight(0xffffff, 2.4);
   key.position.set(1.5, 6, 5);
@@ -35,17 +36,17 @@ function createBench(host: HTMLElement) {
 
   // turn holds the rotation and the bump; bench holds everything in bench units, centred on the plate
   const turn = new THREE.Group(), bench = new THREE.Group();
-  bench.scale.setScalar(UNIT); bench.position.set(-120 * UNIT, 0, -120 * UNIT);
+  bench.scale.setScalar(UNIT); bench.position.set((-PLATE / 2) * UNIT, 0, (-PLATE / 2) * UNIT);
   turn.add(bench); scene.add(turn);
 
   /* the plate: a dark slab under a field of dots that ripples wherever a piece lands */
   const slabMat = new THREE.MeshLambertMaterial();
-  const slabGeo = new THREE.BoxGeometry(240, 10, 240).translate(120, -6, 120);
+  const slabGeo = new THREE.BoxGeometry(PLATE, 10, PLATE).translate(PLATE / 2, -6, PLATE / 2);
   const slabLine = new THREE.LineBasicMaterial({ transparent: true });
   const slabEdges = new THREE.EdgesGeometry(slabGeo);
   bench.add(new THREE.Mesh(slabGeo, slabMat), new THREE.LineSegments(slabEdges, slabLine));
   const grid: number[] = [];
-  for (let x = 6; x < 240; x += 6) for (let y = 6; y < 240; y += 6) grid.push(x, 0, y);
+  for (let x = 5; x < PLATE; x += 5) for (let y = 5; y < PLATE; y += 5) grid.push(x, 0, y);
   const gridGeo = new THREE.BufferGeometry();
   gridGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(grid), 3));
   const hits = [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, -99));
@@ -78,20 +79,22 @@ function createBench(host: HTMLElement) {
   gridPoints.frustumCulled = false;
   bench.add(gridPoints);
 
-  /* dashed footprints: what the plate is still waiting for */
+  /* the empty plot: where the first floor goes */
   const dash = new THREE.LineDashedMaterial({ transparent: true, dashSize: 5, gapSize: 4 });
-  const footprints: Record<string, THREE.Line> = {};
-  const footprint = (name: string, x: number, y: number, w: number, d: number) => {
-    const g = new THREE.BufferGeometry().setFromPoints([[x, y], [x + w, y], [x + w, y + d], [x, y + d], [x, y]].map(([a, b]) => new THREE.Vector3(a, 0.6, b)));
-    const l = new THREE.Line(g, dash);
-    l.computeLineDistances(); bench.add(l); footprints[name] = l;
-  };
-  footprint("project", 40, 12, 186, 14); footprint("stage", 56, 80, 86, 64); footprint("budget", 192, 116, 32, 32);
-  [0, 1, 2].forEach((i) => footprint(`tool${i}`, 38 + i * 60, 188, 52, 30));
+  const plotGeo = new THREE.BufferGeometry().setFromPoints([[0, 0], [S, 0], [S, S], [0, S], [0, 0]].map(([a, b]) => new THREE.Vector3(INSET + a, 0.6, INSET + b)));
+  const plot = new THREE.Line(plotGeo, dash);
+  plot.computeLineDistances(); bench.add(plot);
 
-  const slots = new Map<string, Slot>();
+  /* the riser up the near corner, and the sparks that run along it between related floors */
+  const riserMat = new THREE.MeshBasicMaterial(), sparkMat = new THREE.MeshBasicMaterial();
+  const riserGeo = new THREE.BoxGeometry(1.4, 1, 1.4).translate(0, 0.5, 0), sparkGeo = new THREE.SphereGeometry(3.2, 12, 8);
+  const riser = new THREE.Mesh(riserGeo, riserMat);
+  riser.position.set(PLATE - INSET + 5, 0, PLATE - INSET + 5); bench.add(riser);
+  const sparks = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(sparkGeo, sparkMat); m.visible = false; m.position.copy(riser.position); bench.add(m); return { m, lap: -1 }; });
+
+  let floors: Floor[] = [];
   const leaving = new Set<Piece>();
-  const words: Record<string, string> = {};
+  const brief: Brief = { projects: [], stage: "", budget: "", date: "", tools: [], goal: "" };
   let sentGoal = 0, sent = 0;
 
   const theme = () => {
@@ -99,40 +102,56 @@ function createBench(host: HTMLElement) {
     slabMat.color.set(p.steel).multiplyScalar(0.8);
     slabLine.color.set(p.inkHex); slabLine.opacity = p.line;
     dash.color.set(p.inkHex); dash.opacity = p.line + 0.1;
+    riserMat.color.set(p.steel); sparkMat.color.set(p.hotHex);
     gridMat.uniforms.uInk.value.set(p.inkHex); gridMat.uniforms.uHot.value.set(p.hotHex);
-    slots.forEach((s) => s.piece.theme());
+    floors.forEach((s) => s.piece.theme());
     leaving.forEach((q) => q.theme());
     kick();
   };
 
-  const want = (slot: string, w: Want | null) => {
-    const now = slots.get(slot);
-    if (now?.key === w?.key) return;
-    if (now) { now.piece.leaving = true; leaving.add(now.piece); slots.delete(slot); }
-    if (w) {
-      const piece = new Piece(w.cx, w.cy, font, dpr, (now ? 0.25 : 0) + (w.delay ?? 0));
-      bench.add(piece.group);
-      w.build(piece);
-      slots.set(slot, { key: w.key, piece: piece.seal() });
-    }
-  };
+  const heightBelow = (n: number) => floors.slice(0, n).reduce((z, f) => z + f.piece.height + GAP, 1);
 
   const set = (b: SoftwareBrief, isSent: boolean) => {
     sentGoal = isSent ? 1 : 0;
-    want("project", b.project ? { key: b.project, cx: 133, cy: 30, build: buildProject(b.project) } : null);
-    want("stage", b.stage ? { key: b.stage, cx: 99, cy: 112, build: buildStage(b.stage) } : null);
-    const level = LEVELS[b.budget] ?? 0, had = [0, 1, 2, 3].filter((i) => slots.has(`level${i}`)).length;
-    for (let i = 0; i < 4; i++) want(`level${i}`, i < level ? { key: "on", cx: 208, cy: 132, delay: Math.max(0, i - had) * 0.18, build: buildLevel(i) } : null);
-    want("budget", b.budget && !level ? { key: "open", cx: 208, cy: 132, build: buildOpenBudget } : null);
-    const say = (slot: string, text: string, w: Omit<Want, "key">) => {
-      if (text && words[slot] !== text) { words[slot] = text; slots.get(slot)?.piece.redraw(); }
-      want(slot, text ? { key: "on", ...w } : null);
+    Object.assign(brief, { projects: projectsOf(b.projects), stage: b.stage, budget: b.budget, date: b.date.trim(), tools: splitTools(b.tools), goal: b.goal.trim() });
+
+    const want = new Map<string, { key: string; build: (k: Piece, b: Brief) => void }>();
+    brief.projects.forEach((p) => want.set(`project:${p}`, { key: p, build: productFloor(p) }));
+    if (brief.stage) want.set("stage", { key: brief.stage, build: stageFloor(brief.stage) });
+    if (brief.budget) want.set("budget", { key: "on", build: budgetFloor });
+    if (brief.tools.length) want.set("tools", { key: "on", build: toolsFloor });
+    if (brief.date) want.set("date", { key: "on", build: dateFloor });
+    if (brief.goal) want.set("goal", { key: "on", build: notesFloor });
+
+    const make = (slot: string, delay: number): Floor => {
+      const { key, build } = want.get(slot)!;
+      const piece = new Piece(slot.startsWith("project:") ? TALL : LOW, font, dpr, delay);
+      piece.group.position.set(INSET, 0, INSET);
+      bench.add(piece.group);
+      build(piece, brief);
+      return { slot, key, piece: piece.seal() };
     };
-    const tools = splitTools(b.tools);
-    for (let i = 0; i < 3; i++) say(`tool${i}`, tools[i] ?? "", { cx: 64 + i * 60, cy: 203, build: buildTool(i, () => words[`tool${i}`]) });
-    say("date", b.date.trim(), { cx: 16, cy: 79, build: buildDate(() => words.date) });
-    say("goal", b.goal.trim(), { cx: 16, cy: 168, build: buildNotes(() => words.goal) });
-    Object.entries(footprints).forEach(([name, line]) => { line.visible = name === "budget" ? !b.budget : !slots.has(name); });
+    const leave = (piece: Piece) => { piece.leaving = true; leaving.add(piece); };
+
+    // drop what was withdrawn, swap what changed in its own place, and stack anything new on top
+    floors = floors.flatMap((f) => {
+      const w = want.get(f.slot);
+      if (w?.key === f.key) return [f];
+      leave(f.piece);
+      if (!w) return [];
+      const next = make(f.slot, 0.25);
+      next.piece.z = f.piece.z;
+      return [next];
+    });
+    let added = 0;
+    for (const slot of want.keys()) {
+      if (floors.some((f) => f.slot === slot)) continue;
+      const next = make(slot, added++ * 0.3);
+      floors.push(next);
+      next.piece.z = heightBelow(floors.length - 1);
+    }
+    floors.forEach((f) => f.piece.redraw());
+    plot.visible = floors.length === 0;
     kick();
   };
 
@@ -144,7 +163,7 @@ function createBench(host: HTMLElement) {
   host.addEventListener("pointerdown", down); host.addEventListener("pointermove", move);
   host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
 
-  let bump = 0, bumpV = 0, hitAt = 0, tick = 0;
+  let bump = 0, bumpV = 0, hitAt = 0, tick = 0, tall = 0;
   let raf = 0, last = performance.now(), t = 0, onScreen = true;
   function frame(now: number) {
     const dt = still ? 10 : Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -156,17 +175,47 @@ function createBench(host: HTMLElement) {
     turn.rotation.y = yaw + (still ? 0 : Math.sin(t * 0.35) * 0.16);
     if (!still) { bumpV += (-bump * 260 - bumpV * 16) * dt; bump += bumpV * dt; turn.position.y = bump; }
 
-    slots.forEach(({ piece }) => {
-      piece.step(dt, t, turn.position.y, sent, tick % 2 === 0);
+    const ease = still ? 1 : Math.min(1, dt * 6);
+    floors.forEach(({ piece }, i) => {
+      piece.z += (heightBelow(i) - piece.z) * ease;
+      piece.step(dt, t, turn.position.y, sent, tick % 2 === 0, i === floors.length - 1);
       if (!piece.landed && piece.gathered) {
         piece.landed = true;
-        if (!still) { hits[hitAt++ % 4].set(piece.cx, piece.cy, t); bumpV -= 1.3; }
+        if (!still) { hits[hitAt++ % 4].set(PLATE / 2, PLATE / 2, t); bumpV -= 1.3; }
+        // the whole tower feels a new floor
+        floors.forEach((f) => { f.piece.heat = 1; });
       }
     });
-    leaving.forEach((q) => { if (!q.step(dt, t, turn.position.y, sent, false)) { q.dispose(); leaving.delete(q); } });
+    leaving.forEach((q) => { if (!q.step(dt, t, turn.position.y, sent, false, false)) { q.dispose(); leaving.delete(q); } });
+
+    // every floor feeds the products; each product passes on to the next one
+    const middle = (f: Floor) => f.piece.z + f.piece.height / 2, products = floors.filter((f) => f.slot.startsWith("project:") && f.piece.landed);
+    sparks.forEach((s, i) => {
+      const from = floors[i], n = products.indexOf(from), lapAt = t / 1.7 + i * 0.37, lap = Math.floor(lapAt);
+      const to = n >= 0 ? products[(n + 1) % products.length] : products[(lap + i) % products.length];
+      s.m.visible = !still && !!from && !!to && from !== to && from.piece.landed;
+      if (!s.m.visible) return;
+      const go = phase(lapAt, 1);
+      s.m.position.y = THREE.MathUtils.lerp(middle(from), middle(to), ramp(go, 0.05, 0.8));
+      s.m.scale.setScalar(Math.max(0.001, Math.sin(Math.min(1, go / 0.9) * Math.PI) ** 0.4));
+      if (go > 0.78 && s.lap !== lap) { s.lap = lap; to.piece.heat = Math.max(to.piece.heat, 0.8); }
+    });
+
+    const goal = heightBelow(floors.length);
+    if (Math.abs(goal - tall) > 0.05) { tall += (goal - tall) * (still ? 1 : Math.min(1, dt * 3.5)); frameTower(); }
+    riser.scale.y = Math.max(0.001, tall - GAP); riser.visible = floors.length > 1;
     gridMat.uniforms.uTime.value = t; gridMat.uniforms.uSent.value = ramp(sent, 0, 1);
     renderer.render(scene, camera);
     raf = onScreen && !still ? requestAnimationFrame(frame) : 0;
+  }
+  /* step back as the tower grows, so all of it stays in view */
+  function frameTower() {
+    const half = (PLATE / 2) * Math.SQRT2, low = -half * Math.sin(TILT) - 10, high = (tall + 64) * Math.cos(TILT) + 12;
+    const reach = Math.max((high - low) * 1.14, (half * 2 * 1.14) / camera.aspect) * UNIT;
+    const dist = reach / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2))), y = ((high + low) / 2 / Math.cos(TILT)) * UNIT, flat = Math.cos(TILT) * dist * Math.SQRT1_2;
+    camera.position.set(flat, y + Math.sin(TILT) * dist, flat);
+    camera.lookAt(0, y, 0);
+    camera.updateProjectionMatrix();
   }
   function kick() { if (!raf && onScreen) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
@@ -175,10 +224,7 @@ function createBench(host: HTMLElement) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const dist = SPAN / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.aspect), flat = Math.cos(TILT) * dist * Math.SQRT1_2;
-    camera.position.set(flat, 1.05 + Math.sin(TILT) * dist, flat);
-    camera.lookAt(0, 1.05, 0);
-    camera.updateProjectionMatrix();
+    frameTower();
     kick();
   };
   const ro = new ResizeObserver(resize);
@@ -196,10 +242,9 @@ function createBench(host: HTMLElement) {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); themeWatch.disconnect();
       host.removeEventListener("pointerdown", down); host.removeEventListener("pointermove", move);
       host.removeEventListener("pointerup", up); host.removeEventListener("pointercancel", up);
-      slots.forEach((s) => s.piece.dispose()); leaving.forEach((q) => q.dispose());
-      Object.values(footprints).forEach((l) => l.geometry.dispose());
-      [slabGeo, slabEdges, gridGeo].forEach((g) => g.dispose());
-      [slabMat, slabLine, gridMat, dash].forEach((m) => m.dispose());
+      floors.forEach((s) => s.piece.dispose()); leaving.forEach((q) => q.dispose());
+      [slabGeo, slabEdges, gridGeo, plotGeo, riserGeo, sparkGeo].forEach((g) => g.dispose());
+      [slabMat, slabLine, gridMat, dash, riserMat, sparkMat].forEach((m) => m.dispose());
       renderer.dispose(); renderer.domElement.remove();
     },
   };
@@ -208,21 +253,21 @@ function createBench(host: HTMLElement) {
 export default function SoftwareBuild({ brief, sent = false }: { brief: SoftwareBrief; sent?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const bench = useRef<ReturnType<typeof createBench> | null>(null);
-  const { project, stage, budget, date, tools, goal } = brief;
+  const { projects, stage, budget, date, tools, goal } = brief;
 
   useEffect(() => {
     if (!host.current) return;
     try { bench.current = createBench(host.current); } catch { host.current.hidden = true; } // no WebGL: the caption still keeps the list
     return () => { bench.current?.dispose(); bench.current = null; };
   }, []);
-  useEffect(() => { bench.current?.set({ project, stage, budget, date, tools, goal }, sent); }, [project, stage, budget, date, tools, goal, sent]);
+  useEffect(() => { bench.current?.set({ projects, stage, budget, date, tools, goal }, sent); }, [projects, stage, budget, date, tools, goal, sent]);
 
-  const picks = [project, stage, budget && (LEVELS[budget] ? budget : "Budget open"), ...splitTools(tools)].filter(Boolean);
+  const picks = [...projectsOf(projects), stage, budget && (LEVELS[budget] ? budget : "Budget open"), ...splitTools(tools)].filter(Boolean);
   return (
     <div className="bld">
       <div ref={host} className="bld-stage" aria-hidden="true" />
       <p className="bld-caption">
-        {sent ? "Sent. We’ll take it from here." : picks.length ? picks.map((p, i) => <span key={`${i}-${p}`}>{p}</span>) : "Choose what you need and watch it come together here."}
+        {sent ? "Sent. We’ll take it from here." : picks.length ? picks.map((p, i) => <span key={`${i}-${p}`}>{p}</span>) : "Choose what you need and watch it stack up here."}
       </p>
     </div>
   );

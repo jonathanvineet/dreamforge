@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { UUID_RE } from "@/lib/cart";
-import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, enquiryNotes, type EnquiryDetails } from "@/lib/enquiries";
+import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, enquiryNotes, projectsOf, type EnquiryDetails } from "@/lib/enquiries";
 
 class EnquiryError extends Error {}
 
@@ -22,12 +22,12 @@ function readEnquiry(input: unknown) {
     throw new EnquiryError("Check your contact details and consent before sending.");
   }
   const details: EnquiryDetails = {
-    topic: text(body.topic, 60), project: text(body.project, 80), stage: text(body.stage, 80),
+    topic: text(body.topic, 60), project: text(body.project, 200), stage: text(body.stage, 80),
     organisation: text(body.organisation, 150), goal: text(body.goal, 3000), tools: text(body.tools, 500),
     budget: text(body.budget, 80), date: text(body.date, 150),
   };
   const topic = ENQUIRY_TOPICS.find((entry) => entry.value === details.topic);
-  if (!topic || (details.project && !ENQUIRY_PROJECTS[topic.value]?.includes(details.project)) || (details.stage && !ENQUIRY_STAGES.includes(details.stage)) || (details.budget && !ENQUIRY_BUDGETS.includes(details.budget))) {
+  if (!topic || !projectsOf(details.project).every((entry) => ENQUIRY_PROJECTS[topic.value]?.includes(entry)) || (details.stage && !ENQUIRY_STAGES.includes(details.stage)) || (details.budget && !ENQUIRY_BUDGETS.includes(details.budget))) {
     throw new EnquiryError("Please check your questionnaire selections.");
   }
   if (!details.project && details.goal.length < 20) throw new EnquiryError("Choose a project type or tell us a little about your project.");

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-/* The 3D workbench behind the software brief. Laid out in bench units: the plate is 240 × 240, x runs right, y runs
-   toward you, z is up. Every piece arrives the way everything on this site does: dots gather out of the dark into its
-   outline, then its body prints up from the plate. */
+/* The 3D tower behind the software brief. Laid out in bench units: x runs right, y runs toward you, z is up. Every
+   floor arrives the way everything on this site does: dots gather out of the dark into its outline, then its body
+   prints upward on top of the floor below. */
 
 export const UNIT = 1 / 40;
 
@@ -24,7 +24,9 @@ export type Draw = (g: Pen, t: number) => void;
 /** A few drawing words over canvas 2D, in the panel's own units. */
 export class Pen {
   constructor(readonly c: CanvasRenderingContext2D, readonly w: number, readonly h: number, readonly p: Palette, readonly font: string) {}
-  rect(fill: string, x: number, y: number, w: number, h: number, r = 1.5) { this.c.fillStyle = fill; this.c.beginPath(); this.c.roundRect(x, y, Math.max(0, w), Math.max(0, h), r); this.c.fill(); }
+  /** sketch mode: shapes become outlines, for a product that is still an idea */
+  wire = false;
+  rect(fill: string, x: number, y: number, w: number, h: number, r = 1.5) { this.c.fillStyle = fill; this.c.beginPath(); this.c.roundRect(x, y, Math.max(0, w), Math.max(0, h), r); if (this.wire && fill !== this.p.bg) { this.c.strokeStyle = this.p.ink; this.c.lineWidth = 0.9; this.c.stroke(); } else this.c.fill(); }
   dot(fill: string, x: number, y: number, r: number) { this.c.fillStyle = fill; this.c.beginPath(); this.c.arc(x, y, Math.max(0, r), 0, 7); this.c.fill(); }
   text(fill: string, s: string, x: number, y: number, size: number, align: CanvasTextAlign = "left", weight = 500) { this.c.fillStyle = fill; this.c.textAlign = align; this.c.font = `${weight} ${size}px ${this.font}`; this.c.fillText(s, x, y); }
   /** a polyline drawn up to k of its length; returns where the tip is */
@@ -44,6 +46,7 @@ export class Pen {
   }
 }
 
+const HOT = new THREE.Color();
 type Tone = "steel" | "paper" | "hot";
 const ENTER = 1.5, LEAVE = 0.45, GATHER = 0.55;
 
@@ -73,9 +76,16 @@ const dotFragment = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-/** One thing standing on the plate. */
+/** One floor of the tower. */
 export class Piece {
   readonly group = new THREE.Group();
+  /** what stands on this floor's roof; folds away once another floor lands on it */
+  readonly cap = new THREE.Group();
+  private into: THREE.Group = this.group;
+  private open = 0;
+  /** glows when something reaches this floor, then cools */
+  heat = 0;
+  z = 0;
   p = 0;
   leaving = false;
   landed = false;
@@ -85,12 +95,13 @@ export class Piece {
   private line = new THREE.LineBasicMaterial({ transparent: true, clippingPlanes: [this.plane] });
   private dots?: THREE.ShaderMaterial;
   private samples: number[] = [];
-  private top = 0;
   private panels: { paint: (t: number) => void; live: boolean; dirty: boolean }[] = [];
   private pal: Palette;
 
-  constructor(readonly cx: number, readonly cy: number, private font: string, private dpr: number, delay = 0) {
+  constructor(readonly height: number, private font: string, private dpr: number, delay = 0) {
     this.p = -delay;
+    this.cap.position.y = height;
+    this.group.add(this.cap);
     this.pal = palette();
     const lambert = () => new THREE.MeshLambertMaterial({ clippingPlanes: [this.plane], polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     this.mats = { steel: lambert(), paper: lambert(), hot: lambert() };
@@ -107,15 +118,17 @@ export class Piece {
   }
   redraw() { this.panels.forEach((q) => { q.dirty = true; }); }
 
+  /** Everything added from here on stands on the roof, measured from the roof. */
+  roof() { this.into = this.cap; }
+
   /** A block, its origin on its own base so it can grow from it. `moving` blocks get no dots of their own. */
   box(x: number, y: number, z: number, w: number, d: number, h: number, tone: Tone = "steel", moving = false) {
     const geo = new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
     const mesh = new THREE.Mesh(geo, this.mats[tone]);
     mesh.position.set(x + w / 2, z, y + d / 2);
     mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), this.line));
-    this.group.add(mesh);
-    this.top = Math.max(this.top, z + h);
-    if (!moving) this.scatter(x, y, z, w, d, h);
+    this.into.add(mesh);
+    if (!moving && this.into === this.group) this.scatter(x, y, z, w, d, h);
     return mesh;
   }
   private scatter(x: number, y: number, z: number, w: number, d: number, h: number) {
@@ -129,11 +142,11 @@ export class Piece {
       for (let k = 0; k < 3; k++) this.samples.push(at[k] + v[k] * size[k]);
     }
   }
-  mesh(geo: THREE.BufferGeometry, tone: Tone) { const m = new THREE.Mesh(geo, this.mats[tone]); this.group.add(m); return m; }
+  mesh(geo: THREE.BufferGeometry, tone: Tone) { const m = new THREE.Mesh(geo, this.mats[tone]); this.into.add(m); return m; }
 
   /** A drawn surface. x, y, z is its top-left corner as you face it. */
   panel(on: "front" | "right" | "top", x: number, y: number, z: number, w: number, h: number, draw: Draw, live = false) {
-    const res = 4;
+    const res = 5;
     const canvas = document.createElement("canvas");
     canvas.width = w * res; canvas.height = h * res;
     const ctx = canvas.getContext("2d")!;
@@ -143,7 +156,7 @@ export class Piece {
     if (on === "front") m.position.set(x + w / 2, z - h / 2, y + 0.4);
     if (on === "right") { m.position.set(x + 0.4, z - h / 2, y - w / 2); m.rotation.y = Math.PI / 2; }
     if (on === "top") { m.position.set(x + w / 2, z + 0.4, y + h / 2); m.rotation.x = -Math.PI / 2; }
-    this.group.add(m);
+    this.into.add(m);
     this.panels.push({
       live, dirty: true,
       paint: (t) => {
@@ -157,23 +170,13 @@ export class Piece {
     return m;
   }
 
-  /** A cable across the plate with a spark running along it. */
-  cable(from: [number, number], to: [number, number], offset = 0) {
-    const a = new THREE.Vector3(from[0], 0.8, from[1]), b = new THREE.Vector3(to[0], 0.8, to[1]);
-    const len = a.distanceTo(b);
-    const wire = this.mesh(new THREE.BoxGeometry(1.6, 1.2, len), "paper");
-    wire.position.copy(a).lerp(b, 0.5); wire.lookAt(this.group.localToWorld(b.clone()));
-    const spark = this.mesh(new THREE.SphereGeometry(2.6, 12, 8), "hot");
-    this.onUpdate.push((t) => spark.position.lerpVectors(a, b, phase(t, 1.9, offset)).setY(2));
-  }
-
   /** Call once the blocks are in: makes the cloud that builds them. */
   seal() {
     const n = this.samples.length / 3;
     const from = new Float32Array(n * 3), rnd = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 90;
-      from.set([this.cx + Math.cos(a) * r, 30 + Math.random() * 130, this.cy + Math.sin(a) * r], i * 3);
+      from.set([84 + Math.cos(a) * r, 30 + Math.random() * 130, 84 + Math.sin(a) * r], i * 3);
       rnd[i] = Math.random();
     }
     const geo = new THREE.BufferGeometry();
@@ -192,10 +195,16 @@ export class Piece {
   }
 
   /** returns false once it has left the plate */
-  step(dt: number, t: number, floor: number, sent: number, paintLive: boolean) {
+  step(dt: number, t: number, floor: number, sent: number, paintLive: boolean, topmost: boolean) {
     this.p = this.leaving ? Math.min(this.p, 1) - dt / LEAVE : Math.min(1, this.p + dt / ENTER);
     const print = ramp(this.p, 0.42, 1);
-    this.plane.constant = this.p >= 1 ? 1e3 : this.p <= 0.42 ? -1e3 : floor + (print * (this.top + 24) - 1) * UNIT;
+    this.plane.constant = this.p >= 1 ? 1e3 : this.p <= 0.42 ? -1e3 : floor + (this.z + print * (this.height + 80) - 1) * UNIT;
+    this.group.position.y = this.z;
+    this.open += ((topmost ? 1 : 0) - this.open) * Math.min(1, dt * 7);
+    this.cap.scale.setScalar(Math.max(0.001, this.open)); this.cap.visible = this.open > 0.02;
+    this.cap.position.x = this.cap.position.z = 84 * (1 - this.open);
+    this.heat = Math.max(0, this.heat - dt * 1.4);
+    this.line.color.set(this.pal.inkHex).lerp(HOT.set(this.pal.hotHex), this.heat); this.line.opacity = this.pal.line + this.heat * 0.6;
     if (this.dots) {
       this.dots.uniforms.uMix.value = clamp01(this.p / GATHER);
       this.dots.uniforms.uTime.value = t; this.dots.uniforms.uSent.value = sent;
