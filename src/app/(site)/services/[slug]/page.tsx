@@ -1,3 +1,5 @@
+import { customerCards } from "@/content/customers";
+import { DotCards } from "@/components/site/DotCards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -27,6 +29,8 @@ const DOTS: Record<string, [ShapeKey, ShapeKey, ShapeKey, ShapeKey]> = {
 };
 
 export const dynamicParams = false;
+// newly approved feedback shows up within five minutes
+export const revalidate = 300;
 export function generateStaticParams() {
   return SERVICES.map((s) => ({ slug: s.slug }));
 }
@@ -85,6 +89,7 @@ export default async function ServicePage({ params }: Props) {
               }
       : { title: "Tell us what you are building.", soft: "Send a few lines. We reply with questions, then a scoped proposal.", action: primary.label, href: primary.href };
 
+  const customers = isSoftware ? await customerCards("software") : [];
   const dots = DOTS[s.slug] ?? ["gears", "bulb", "checklist", "shield"];
 
   return (
@@ -184,6 +189,12 @@ export default async function ServicePage({ params }: Props) {
           <p className="text-[15px] leading-relaxed text-muted">{s.boundary}</p>
         </div>
       </DotChapter>
+      {customers.length > 0 && (
+        <section className="section overflow-hidden bg-ground" aria-label="Software customers">
+          <DotCards cards={customers} head={<SectionHead title="Who we’ve built software for." />} />
+        </section>
+      )}
+
       <section className="section" aria-labelledby="faq">
         <div className="wrap grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4" id="faq"><SectionHead eyebrow="Questions" title={`${s.name} questions.`} /></div>

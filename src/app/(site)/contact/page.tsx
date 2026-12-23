@@ -17,6 +17,19 @@ const NEXT = [
   { t: "A scoped proposal", d: "Stages, deliverables, acceptance tests, timeline and price, in writing." },
 ];
 
+const CONTACT_CARDS = (
+  <>
+    <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="card card--link flex items-center gap-4 p-4">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-[#25d366] text-white"><MessageCircle size={22} /></span>
+      <span className="grid"><span className="font-medium text-ink">WhatsApp</span><span className="text-[14px] text-muted">The quickest way to reach us</span></span>
+    </a>
+    <a href={`mailto:${SITE.email}`} className="card card--link flex items-center gap-4 p-4">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-raised text-ember"><Mail size={20} /></span>
+      <span className="grid min-w-0"><span className="font-medium text-ink">Email</span><span className="truncate text-[14px] text-muted">{SITE.email}</span></span>
+    </a>
+  </>
+);
+
 export default function ContactPage() {
   return (
     <>
@@ -34,22 +47,10 @@ export default function ContactPage() {
       />
 
       <section id="brief" className="bg-ground pb-[var(--rhythm)]" aria-label="Project brief">
-        <div className="wrap grid gap-16 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <Suspense fallback={<div className="h-[900px]" />}>
-              <ContactForm />
-            </Suspense>
-          </div>
-          <aside className="grid content-start gap-4 lg:sticky lg:top-28 lg:col-span-4 lg:col-start-9 lg:self-start">
-            <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="card card--link flex items-center gap-4 p-6">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-[#25d366] text-white"><MessageCircle size={22} /></span>
-              <span className="grid"><span className="font-medium text-ink">WhatsApp</span><span className="text-[14px] text-muted">The quickest way to reach us</span></span>
-            </a>
-            <a href={`mailto:${SITE.email}`} className="card card--link flex items-center gap-4 p-6">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-raised text-ember"><Mail size={20} /></span>
-              <span className="grid min-w-0"><span className="font-medium text-ink">Email</span><span className="truncate text-[14px] text-muted">{SITE.email}</span></span>
-            </a>
-          </aside>
+        <div className="wrap">
+          <Suspense fallback={<div className="min-h-[900px]">{CONTACT_CARDS}</div>}>
+            <ContactForm contact={CONTACT_CARDS} />
+          </Suspense>
         </div>
       </section>
 

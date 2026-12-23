@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import type { CustomerCard } from "@/content/customers";
+import { DotCards, type Pinned } from "@/components/site/DotCards";
 import { Mark } from "@/components/site/ui";
 import { anvil, circuit, code, hammer, logo, stars, vase } from "./shapes";
 
 type Chapter = { key: string; title: string; body: string; links: { href: string; label: string; primary?: boolean; ext?: boolean }[] };
 
 /** Which side each shape forms on (1 right, -1 left, 0 centre). The words take the other side. */
-const SIDE = [1, -1, 1, -1, 1, 0];
+const SIDE = [1, -1, 1, -1, 1, 0, 0];
+/** The chapter that holds still while the customers' cards pass sideways. */
+const ROW = 5;
+/** Screens of scroll each further card takes, and the pause before the first and after the last. */
+const PER_CARD = 0.9, PAUSE = 0.15;
 /** How far apart the shapes sit going down, in world units (a little more than one screen). */
 const DROP = 4.9;
 /** How far around the stairwell each step of the story turns. */
@@ -21,16 +27,38 @@ const CAM_R = 6;
  * The landing is a walk down a spiral staircase you never see the middle of. Space gathers into the DF mark; as you
  * scroll, the camera circles the stairwell and sinks a turn at a time, and the cloud winds down around the same centre
  * line, a vortex that settles into the next thing we make: the anvil (a hammer strikes, sparks fly: the page's one
- * colour), a circuit board, a code editor, a printed vase, and back into stars. Only the dotted treads of the stairs
+ * colour), a circuit board, a code editor, a printed vase, then our customers' cards passing sideways, and back into stars. Only the dotted treads of the stairs
  * show, curling around behind. Each shape stands on one side of the frame and its words on the other.
  */
-export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
+export function ForgeStory({ chapters, customers }: { chapters: Chapter[]; customers: CustomerCard[] }) {
   const section = useRef<HTMLElement>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const [ch, setCh] = useState(0);
   const [ready, setReady] = useState(false);
   const [gl, setGl] = useState(true);
   const C = chapters.length;
+  const cardsLast = customers.length - 1;
+  const extra = cardsLast * PER_CARD + PAUSE * 2;
+
+  /** Where the page's scroll puts the story: the chapter (fractional), and which card is in the middle. */
+  const read = useCallback(() => {
+    const r = section.current?.getBoundingClientRect();
+    if (!r) return { chapter: 0, card: 0, unit: 1 };
+    const unit = (r.height - innerHeight) / (C - 1 + extra), p = Math.max(0, Math.min(C - 1 + extra, -r.top / unit)); // unit: pixels per chapter
+    return {
+      unit, chapter: p <= ROW ? p : Math.max(ROW, p - extra),
+      card: Math.max(0, Math.min(cardsLast, (p - ROW - PAUSE) / PER_CARD)),
+    };
+  }, [C, extra, cardsLast]);
+  const row = useMemo<Pinned>(() => {
+    const smooth = THREE.MathUtils.smoothstep;
+    const topOf = (card: number) => scrollY + (section.current?.getBoundingClientRect().top ?? 0) + (ROW + PAUSE + card * PER_CARD) * read().unit;
+    return {
+      read: () => { const { chapter, card } = read(); return { at: card, gate: smooth(chapter, ROW - 0.5, ROW - 0.1) * (1 - smooth(chapter, ROW + 0.08, ROW + 0.45)) }; },
+      go: (i) => scrollTo({ top: topOf(i), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }),
+      by: (n) => scrollTo({ top: topOf(Math.max(0, Math.min(cardsLast, read().card + n))), behavior: "instant" }),
+    };
+  }, [read, cardsLast]);
 
   useEffect(() => {
     const host = canvasHost.current, sec = section.current;
@@ -68,8 +96,8 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       const mark = await logo(N);
       if (disposed) return;
       const forge = anvil(N);
-      const SHAPES = [mark, forge.points, circuit(N), code(N), vase(N), stars(N)];
-      const SWAY = [0.14, 0.6, 0.18, 0.18, 1.0, 0.06];
+      const SHAPES = [mark, forge.points, circuit(N), code(N), vase(N), stars(N), stars(N)];
+      const SWAY = [0.14, 0.6, 0.18, 0.18, 1.0, 0.06, 0.06];
 
       /* where each shape stands: on its own turn of the staircase, facing the camera, set to one side */
       const lay = SHAPES.map(() => ({ c: new THREE.Vector3(), s: 1, a: 0 }));
@@ -81,7 +109,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
         SHAPES.forEach((_, i) => {
           const a = phi(i), y = -i * DROP;
           const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
-          if (i === SHAPES.length - 1) { lay[i] = { c: new THREE.Vector3(0, y, 0), s: 1, a }; return; }
+          if (i >= ROW) { lay[i] = { c: new THREE.Vector3(0, y, 0), s: 1, a }; return; }
           if (phone) {
             lay[i] = { c: new THREE.Vector3(0, y + VIEW_H * 0.17, 0), s: Math.min((W * 0.88 * k) / 5.6, (VIEW_H * 0.4) / 3.1), a };
           } else {
@@ -254,13 +282,14 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       let rayT = -1;
 
       /* night: light dots glowing on black. day: graphite dots printed on paper (additive light vanishes on cream) */
+      const glow = { cloud: 0.8, treads: 0.22, stars: 0.4 };
       const applyTheme = () => {
         const day = document.documentElement.dataset.theme === "day";
         const blend = day ? THREE.NormalBlending : THREE.AdditiveBlending;
         uniforms.uInk.value.set(day ? 0x1d1a15 : 0xf2f2f7);
-        uniforms.uGain.value = day ? 0.62 : 0.8;
-        tMat.color.set(day ? 0x1d1a15 : 0xffffff); tMat.opacity = day ? 0.18 : 0.22;
-        dMat.color.set(day ? 0x1d1a15 : 0xffffff); dMat.opacity = day ? 0.28 : 0.4;
+        glow.cloud = day ? 0.62 : 0.8;
+        tMat.color.set(day ? 0x1d1a15 : 0xffffff); glow.treads = day ? 0.18 : 0.22;
+        dMat.color.set(day ? 0x1d1a15 : 0xffffff); glow.stars = day ? 0.28 : 0.4;
         hMat.color.set(day ? 0x1d1a15 : 0xf3f3f1);
         rMat.color.set(day ? 0x1d1a15 : 0xffffff);
         for (const m of [mat, hMat, sMat, rMat]) { m.blending = blend; m.needsUpdate = true; }
@@ -284,8 +313,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
 
       let progress = 0, mx = 0, my = 0, shake = 0;
       const onScroll = () => {
-        const r = sec.getBoundingClientRect();
-        progress = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * (C - 1);
+        progress = read().chapter;
       };
       const onMove = (e: PointerEvent) => {
         mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5;
@@ -361,6 +389,12 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
           if (k >= 1) { rayT = -1; rMat.opacity = 0; }
         }
 
+        // behind the customers' cards everything else goes quiet, so their words are what you read
+        const cards = intro < 1 ? 0 : THREE.MathUtils.smoothstep(progress, ROW - 0.5, ROW - 0.05) * (1 - THREE.MathUtils.smoothstep(progress, ROW + 0.1, ROW + 0.5));
+        uniforms.uGain.value = glow.cloud * (1 - cards * 0.94);
+        tMat.opacity = glow.treads * (1 - cards * 0.8);
+        dMat.opacity = glow.stars * (1 - cards * 0.75);
+
         rig.position.copy(lay[1].c);
         rig.rotation.y = lay[1].a;
         inner.rotation.set(tilt, rot, 0);
@@ -414,20 +448,17 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [C]);
+  }, [C, read]);
 
   /* which words are showing */
   useEffect(() => {
     const sec = section.current;
     if (!sec) return;
-    const on = () => {
-      const r = sec.getBoundingClientRect();
-      setCh(Math.round(Math.max(0, Math.min(1, -r.top / (r.height - innerHeight))) * (C - 1)));
-    };
+    const on = () => setCh(Math.round(read().chapter));
     on();
     addEventListener("scroll", on, { passive: true });
     return () => removeEventListener("scroll", on);
-  }, [C]);
+  }, [read]);
   useEffect(() => {
     section.current?.querySelectorAll<HTMLElement>("[data-ch]").forEach((el) => el.toggleAttribute("inert", Number(el.dataset.ch) !== ch));
   }, [ch]);
@@ -435,7 +466,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <section ref={section} className="forge relative bg-ground" style={{ height: `${C * 100}svh` }} aria-label="What DreamForge builds">
+    <section ref={section} className="forge relative bg-ground" style={{ height: `${(C + extra) * 100}svh` }} aria-label="What DreamForge builds">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div ref={canvasHost} className="absolute inset-0" aria-hidden="true" />
         {!gl && (
@@ -447,7 +478,7 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
         </div>
 
         {/* the descent gauge on the right edge: how far down the forge you are */}
-        <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-3 font-mono text-[10px] text-faint md:right-5 md:flex" aria-hidden="true">
+        <div className={`pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-3 font-mono text-[10px] text-faint transition-opacity duration-500 md:right-5 md:flex ${ch === ROW ? "opacity-0" : ""}`} aria-hidden="true">
           {chapters.map((c, i) => (
             <span key={c.key} className="flex items-center gap-2">
               <span className={`transition-opacity duration-500 ${i === ch ? "opacity-100" : "opacity-0"}`}>{c.key}</span>
@@ -460,6 +491,21 @@ export function ForgeStory({ chapters }: { chapters: Chapter[] }) {
           const Head = i === 0 ? "h1" : "h2";
           const on = i === ch && (i > 0 || ready);
           const side = SIDE[i];
+          if (i === ROW) {
+            return (
+              <div key={c.key} data-ch={i} className={`forge-ch absolute inset-0 ${on ? "is-on" : ""}`}>
+                <DotCards
+                  cards={customers} pinned={row} className="is-pinned"
+                  head={
+                    <div className="grid gap-3">
+                      <p className="flex items-center gap-3 font-mono text-[11px] text-faint"><span><span className="text-ink">{pad(i + 1)}</span> / {pad(C)}</span><span>{c.key}</span></p>
+                      <Head className="h2">{c.title}</Head>
+                    </div>
+                  }
+                />
+              </div>
+            );
+          }
           // the words take the side the shape doesn't
           const place = side === 0 ? "md:col-span-8 md:col-start-3 md:justify-items-center md:text-center" : side > 0 ? "md:col-span-5 md:col-start-1" : "md:col-span-5 md:col-start-8";
           return (

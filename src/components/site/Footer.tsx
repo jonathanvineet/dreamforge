@@ -9,6 +9,7 @@ const COMPANY = [
   { href: "/contact", label: "Start a project" },
   { href: "/shop", label: "Shop" },
   { href: "/quote", label: "3D print quote" },
+  { href: "/feedback", label: "Give feedback" },
 ];
 
 export function Footer() {
