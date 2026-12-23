@@ -89,7 +89,7 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
       <div className="h-[46svh] min-h-[320px] lg:sticky lg:top-24 lg:order-last lg:h-[calc(100svh-7rem)] lg:max-h-[820px] lg:min-h-[460px]">
         <BriefBuild topic={topic} topicLabel={topicLabel} projects={picked} {...extras} sent={state === "sent"} />
       </div>
-      <div className="grid min-w-0 content-start gap-7">
+      <div className="relative z-[1] grid min-w-0 content-start gap-7">
         {main}
         <div className="grid gap-4 sm:grid-cols-2">{contactCards}</div>
       </div>
