@@ -661,3 +661,34 @@ html[data-theme="day"] .dropdown__list { background: #fbf7ef; box-shadow: 0 24px
 @keyframes dropdown-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
 .more-details > summary { list-style: none; }
 .more-details > summary::-webkit-details-marker { display: none; }
+
+/* customers: cards drawn in dots, scrolling sideways (DotCards.tsx). --on is how formed a card is. */
+.dot-cards { display: grid; gap: 28px; }
+.dot-cards__view { position: relative; height: clamp(400px, 62svh, 500px); overflow-x: clip; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.dot-cards__view:active { cursor: grabbing; }
+.dot-cards__canvas { position: absolute; left: 0; top: -30%; width: 100%; height: 160%; pointer-events: none; }
+.dot-cards__view li { position: absolute; left: 50%; top: 50%; width: var(--card-w, 80vw); height: var(--card-h, 400px); padding: 44px; display: flex; flex-direction: column; justify-content: flex-end; }
+.dot-cards__words { position: absolute; inset: 44px 44px auto; opacity: 0; pointer-events: none; font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
+.dot-cards__foot { display: grid; gap: 10px; opacity: var(--on, 0); }
+.dot-cards__arrow { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); transition: border-color .2s, color .2s; }
+.dot-cards__arrow:hover { border-color: var(--ember); color: var(--ember); }
+@media (max-width: 599px) { .dot-cards__view li { padding: 24px; } .dot-cards__words { inset: 24px 24px auto; } }
+.dot-cards.is-pinned { height: 100%; grid-template-rows: auto minmax(0, 1fr); padding-top: clamp(104px, 15svh, 150px); padding-bottom: 4svh; }
+.dot-cards.is-pinned .dot-cards__view { height: 100%; }
+.forge-ch.is-on .dot-cards__view { pointer-events: auto; }
+.dot-cards__view.is-plain { overflow-x: auto; }
+.dot-cards__view.is-plain ol { display: flex; gap: 20px; padding-inline: var(--gut); }
+.dot-cards__view.is-plain li { position: relative; left: auto; top: auto; flex: none; width: min(80vw, 560px); border: 1px solid var(--line-strong); border-radius: 22px; }
+.dot-cards__view.is-plain .dot-cards__words, .dot-cards__view.is-plain .dot-cards__foot { opacity: 1; }
+
+/* rating stars: the card's links run right to left in the markup so hovering one can light all those before it */
+.rate-links { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+.rate-links a { padding: 7px; color: var(--muted); transition: color .15s, transform .2s; }
+.rate-links a:hover, .rate-links a:hover ~ a, .rate-links a:focus-visible, .rate-links a:focus-visible ~ a { color: var(--ember); }
+.rate-links a:hover svg, .rate-links a:hover ~ a svg, .rate-links a:focus-visible svg, .rate-links a:focus-visible ~ a svg { fill: currentColor; }
+.rate { display: flex; }
+.rate label { padding: 6px; color: var(--muted); cursor: pointer; border-radius: 10px; transition: color .15s, transform .2s; }
+.rate label:hover { transform: translateY(-2px); color: var(--ink); }
+.rate label.is-on { color: var(--ember); }
+.rate label.is-on svg { fill: currentColor; }
+.rate label:focus-within { outline: 2px solid var(--ember); outline-offset: 1px; }

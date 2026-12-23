@@ -1,7 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { whatsappLink } from "@/content/site";
+import { customerCards } from "@/content/customers";
 import { ForgeStory } from "@/components/landing/ForgeStory";
+import { FeedbackCard } from "@/components/site/FeedbackCard";
+
+// newly approved feedback shows up within five minutes
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: { absolute: "DreamForge — Software, electronics and fabrication, engineered in Chennai" },
@@ -40,6 +45,7 @@ const CHAPTERS = [
     body: "CAD to the millimetre, then 3D printing and laser cutting in our own workshop, one piece or a few hundred.",
     links: [{ href: "/services/cad-product-design", label: "CAD and design" }, { href: "/shop", label: "Shop the prints" }],
   },
+  { key: "customers", title: "Who we’ve built for.", body: "", links: [] }, // its cards come from content/customers
   {
     key: "start",
     title: "Tell us what you need built.",
@@ -56,10 +62,11 @@ const PRINTS = [
   { src: "/3DPrintPics/controllerholder.jpeg", alt: "A printed game controller holder" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const customers = await customerCards();
   return (
     <>
-      <ForgeStory chapters={CHAPTERS} />
+      <ForgeStory chapters={CHAPTERS} customers={customers} />
 
       {/* the real work, after the story */}
       <section className="section bg-ground" aria-labelledby="prints-title">
@@ -76,6 +83,10 @@ export default function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className="bg-ground pb-[var(--rhythm)]" aria-label="Give feedback">
+        <div className="wrap"><FeedbackCard /></div>
       </section>
     </>
   );

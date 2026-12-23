@@ -30,7 +30,7 @@ export function DotField() {
   const host = useRef<HTMLDivElement>(null);
   const goTo = useRef<() => void>(() => {});
   const onLanding = path === "/";
-  const behindContent = path === "/quote" || path === "/cart" || path === "/shop" || path === "/contact" || path === "/services/software" || path === "/services/ai-automation" || path === "/services/robotics-drones" || path === "/services/electronics-iot" || path === "/services/cad-product-design";
+  const behindContent = path === "/quote" || path === "/cart" || path === "/shop" || path === "/contact" || path === "/feedback" || path === "/services/software" || path === "/services/ai-automation" || path === "/services/robotics-drones" || path === "/services/electronics-iot" || path === "/services/cad-product-design";
 
   useEffect(() => {
     const el = host.current;
