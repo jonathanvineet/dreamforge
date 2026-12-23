@@ -42,10 +42,6 @@ export function modulesOf(b: BriefAnswers): ModuleSpec[] {
 type P3 = [number, number, number];
 class Wire {
   segs: [P3, P3][] = [];
-  /** solid faces, each with how brightly it is lit (more light, more dots) */
-  faces: { a: P3; b: P3; c: P3; light: number }[] = [];
-  /** share of the dots spent on faces rather than lines */
-  solid = 0;
   line(...p: P3[]) { for (let i = 1; i < p.length; i++) this.segs.push([p[i - 1], p[i]]); return this; }
   rect(x0: number, y0: number, x1: number, y1: number, z = 0) { return this.line([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [x0, y0, z]); }
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
@@ -59,42 +55,7 @@ class Wire {
     for (let i = 0; i < n; i++) this.segs.push([at(i), at(i + 1)]);
     return this;
   }
-  /** a five-pointed star cut like a gem: ridges run to a raised centre and the facets take turns catching the light */
-  star(cx: number, cy: number, r: number, light: number) {
-    const at = (i: number): P3 => { const a = Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.46 : r; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, 0]; };
-    const front: P3 = [cx, cy, r * 0.4], back: P3 = [cx, cy, -r * 0.4];
-    for (let i = 0; i < 10; i++) {
-      const a = at(i), b = at(i + 1);
-      this.line(a, b);
-      if (!light) continue;
-      this.line(a, front);
-      this.faces.push({ a, b, c: front, light: light * (i % 2 ? 1 : 0.28) }, { a, b, c: back, light: light * 0.15 });
-    }
-    return this;
-  }
   points(n: number) {
-    const onFaces = this.faces.length ? Math.round(n * this.solid) : 0, out = new Float32Array(n * 3);
-    out.set(this.onLines(n - onFaces));
-    if (onFaces) out.set(this.onFaces(onFaces), (n - onFaces) * 3);
-    return out;
-  }
-  private onFaces(n: number) {
-    const out = new Float32Array(n * 3), sums: number[] = [];
-    let total = 0;
-    for (const { a, b, c, light } of this.faces) {
-      const u = [0, 1, 2].map((k) => b[k] - a[k]), v = [0, 1, 2].map((k) => c[k] - a[k]);
-      total += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) * light;
-      sums.push(total);
-    }
-    for (let i = 0; i < n; i++) {
-      const pick = Math.random() * total, { a, b, c } = this.faces[Math.max(0, sums.findIndex((s) => s >= pick))];
-      let u = Math.random(), v = Math.random();
-      if (u + v > 1) { u = 1 - u; v = 1 - v; }
-      for (let k = 0; k < 3; k++) out[i * 3 + k] = a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v;
-    }
-    return out;
-  }
-  private onLines(n: number) {
     const len = this.segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])), total = len.reduce((s, l) => s + l, 0);
     const out = new Float32Array(n * 3);
     let s = 0, end = len[0];
@@ -109,12 +70,6 @@ class Wire {
 }
 
 const OWN: Record<string, (w: Wire, n: number) => void> = {
-  // one big star over a row of five; `n` of the five are solid, the rest are outlines
-  rating(w, n) {
-    w.solid = 0.66;
-    w.star(0, 0.55, 1.75, 1);
-    for (let i = 0; i < 5; i++) { const x = i - 2; w.star(x * 0.82, -1.62 + x * x * 0.07, 0.33, i < n ? 2.6 : 0); }
-  },
   phone(w) {
     w.box(-0.75, -1.5, -0.1, 0.75, 1.5, 0.1).rect(-0.62, -1.3, 0.62, 1.3, 0.12);
     w.line([-0.2, 1.4, 0.12], [0.2, 1.4, 0.12]).rect(-0.5, 0.35, 0.5, 1.1, 0.14);

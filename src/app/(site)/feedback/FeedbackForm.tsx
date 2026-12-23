@@ -1,24 +1,22 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Star } from "lucide-react";
 import { SERVICES } from "@/content/services";
 import { whatsappLink } from "@/content/site";
 import { FEEDBACK_MAX, FEEDBACK_MIN } from "@/lib/feedback";
 import { notifyEnquiry } from "@/lib/orders";
+import { DotScene } from "@/components/site/DotScene";
 import { Dropdown } from "@/components/site/Dropdown";
 import { Arrow } from "@/components/site/ui";
-
-const DotModules = dynamic(() => import("@/components/site/BriefBuild").then((m) => m.DotModules), { ssr: false });
 
 type Errors = Partial<Record<"rating" | "message" | "name" | "email", string>>;
 const WORDS = ["", "Poor", "Not great", "Fine", "Good", "Excellent"];
 const SERVICE_OPTIONS = SERVICES.map((s) => ({ value: s.slug, label: s.name }));
 
-/** `intro` is the page heading. The star beside the form fills in with the rating. */
+/** `intro` is the page heading. The scene beside the form is lit as brightly as the rating. */
 export function FeedbackForm({ intro }: { intro: ReactNode }) {
   const asked = Number(useSearchParams().get("rating"));
   const [rating, setRating] = useState(Number.isInteger(asked) && asked >= 1 && asked <= 5 ? asked : 0);
@@ -59,13 +57,12 @@ export function FeedbackForm({ intro }: { intro: ReactNode }) {
     }
   };
 
-  const star = useMemo(() => [{ id: "rating", label: WORDS[rating], shape: `rating:${rating}` }], [rating]);
   const layout = (main: ReactNode) => (
-    <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-      <div className="h-[40svh] min-h-[300px] lg:sticky lg:top-24 lg:order-last lg:col-span-5 lg:h-[calc(100svh-8rem)] lg:max-h-[720px]">
-        <DotModules modules={star} sent={state === "sent"} />
+    <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="grid items-center lg:sticky lg:top-24 lg:order-last lg:col-span-7 lg:h-[calc(100svh-8rem)] lg:max-h-[720px]">
+        <DotScene rating={rating} sent={state === "sent"} />
       </div>
-      <div className="relative z-[1] grid content-start gap-10 lg:col-span-7">{intro}{main}</div>
+      <div className="relative z-[1] grid content-start gap-10 lg:col-span-5">{intro}{main}</div>
     </div>
   );
 
