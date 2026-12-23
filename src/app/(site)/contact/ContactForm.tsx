@@ -1,16 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { whatsappLink } from "@/content/site";
 import { notifyEnquiry } from "@/lib/orders";
 import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, enquiryNotes } from "@/lib/enquiries";
 import { Arrow } from "@/components/site/ui";
 
+const SoftwareBuild = dynamic(() => import("@/components/site/SoftwareBuild"), { ssr: false, loading: () => <div className="bld"><div className="bld-stage" /><p className="bld-caption" /></div> });
+
 type Errors = Partial<Record<"name" | "email" | "phone" | "goal" | "consent", string>>;
 
-export function ContactForm() {
+/* `contact` is the WhatsApp and email cards; a software brief gets its live workbench above them. */
+export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
   const params = useSearchParams();
   const initial = ENQUIRY_TOPICS.some((t) => t.value === params.get("service")) ? params.get("service")! : "unsure";
   const product = initial === "fabrication" ? params.get("product")?.trim().slice(0, 160) : undefined;
@@ -18,6 +22,7 @@ export function ContactForm() {
   const initialGoal = product ? `I’d like a custom version or bulk order of ${product}${Number.isInteger(quantity) && quantity > 0 && quantity <= 500 ? ` (${quantity} requested)` : ""}. ` : "";
   const [topic, setTopic] = useState(initial);
   const [projectType, setProjectType] = useState(product ? "Bulk products or gifts" : "");
+  const [extras, setExtras] = useState({ stage: "", budget: "", date: "", tools: "", goal: initialGoal });
   const [errors, setErrors] = useState<Errors>({});
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [lastText, setLastText] = useState("");
@@ -70,8 +75,25 @@ export function ContactForm() {
     }
   };
 
+  const track = (e: React.FormEvent<HTMLFormElement>) => {
+    const { name, value } = e.target as HTMLInputElement;
+    if (name in extras) setExtras((current) => ({ ...current, [name]: value }));
+  };
+
+  const software = topic === "software";
+  // phones: the workbench sits above the form and the cards below it; desktop: both share the sticky right column
+  const layout = (main: ReactNode) => (
+    <div className="grid gap-8 lg:grid-cols-12 lg:gap-16">
+      <div className="min-w-0 lg:col-span-7">{main}</div>
+      <aside className={`contents lg:sticky lg:top-28 lg:grid lg:content-start lg:gap-4 lg:self-start ${software ? "lg:col-span-5 lg:col-start-8" : "lg:col-span-4 lg:col-start-9"}`}>
+        {software && <div className="order-first min-w-0 lg:order-none"><SoftwareBuild brief={{ project: projectType, ...extras }} sent={state === "sent"} /></div>}
+        <div className="grid min-w-0 content-start gap-4">{contactCards}</div>
+      </aside>
+    </div>
+  );
+
   if (state === "sent") {
-    return (
+    return layout(
       <div className="card grid gap-5 p-8 sm:p-10" role="status">
         <CheckCircle2 className="text-ember" size={32} strokeWidth={1.5} />
         <p className="h2">Thank you. Your enquiry is with us.</p>
@@ -84,8 +106,8 @@ export function ContactForm() {
   const err = (k: keyof Errors) => errors[k] && <p id={`${k}-error`} className="error">{errors[k]}</p>;
   const aria = (k: keyof Errors) => ({ "aria-invalid": !!errors[k] || undefined, "aria-describedby": errors[k] ? `${k}-error` : undefined });
 
-  return (
-    <form ref={formRef} onSubmit={submit} noValidate className="grid gap-7">
+  return layout(
+    <form ref={formRef} onSubmit={submit} onChange={track} noValidate className="grid gap-7">
       <fieldset className="grid gap-5 rounded-[22px] border border-line-strong bg-surface p-5 sm:p-7">
         <legend className="sr-only">About your project</legend>
         <h2 className="h3">About your project</h2>

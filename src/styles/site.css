@@ -634,3 +634,12 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .print-btn__tip { animation: none; }
   .print-btn__fill, .print-btn__label--on, .print-btn__gantry { transition: none; }
 }
+
+/* Contact, software brief: the live 3D workbench (SoftwareBuild.tsx) */
+.bld { width: 100%; max-width: 500px; margin-inline: auto; }
+.bld-stage { aspect-ratio: 1.2; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bld-stage:active { cursor: grabbing; }
+.bld-caption { margin-top: 8px; min-height: 48px; text-align: center; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.bld-caption span { color: var(--ink); animation: bld-word .35s both; }
+.bld-caption span + span::before { content: "+"; margin-inline: 8px; color: var(--ember); }
+@keyframes bld-word { from { opacity: 0; } }
