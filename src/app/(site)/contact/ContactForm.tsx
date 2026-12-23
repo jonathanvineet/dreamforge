@@ -9,11 +9,11 @@ import { notifyEnquiry } from "@/lib/orders";
 import { ENQUIRY_BUDGETS, ENQUIRY_EMAIL_RE, ENQUIRY_PHONE_RE, ENQUIRY_PROJECTS, ENQUIRY_STAGES, ENQUIRY_TOPICS, PROJECT_JOIN, enquiryNotes, projectsOf } from "@/lib/enquiries";
 import { Arrow } from "@/components/site/ui";
 
-const SoftwareBuild = dynamic(() => import("@/components/site/SoftwareBuild"), { ssr: false, loading: () => <div className="bld"><div className="bld-stage" /><p className="bld-caption" /></div> });
+const BriefBuild = dynamic(() => import("@/components/site/BriefBuild"), { ssr: false });
 
 type Errors = Partial<Record<"name" | "email" | "phone" | "goal" | "consent", string>>;
 
-/* `contact` is the WhatsApp and email cards; a software brief gets its live workbench above them. */
+/* `contact` is the WhatsApp and email cards. The form is on the left; the brief forms out of dots on the right as it is filled in. */
 export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
   const params = useSearchParams();
   const initial = ENQUIRY_TOPICS.some((t) => t.value === params.get("service")) ? params.get("service")! : "unsure";
@@ -80,16 +80,19 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
     if (name in extras) setExtras((current) => ({ ...current, [name]: value }));
   };
 
-  const software = topic === "software";
   const picked = projectsOf(projectType);
-  // phones: the workbench sits above the form and the cards below it; desktop: both share the sticky right column
+  const options = ENQUIRY_PROJECTS[topic] ?? [];
+  const topicLabel = ENQUIRY_TOPICS.find((entry) => entry.value === topic)?.label ?? "Not sure yet";
+  // the model fills the right half and stays in view while the form scrolls; on phones it opens the section
   const layout = (main: ReactNode) => (
-    <div className="grid gap-8 lg:grid-cols-12 lg:gap-16">
-      <div className="min-w-0 lg:col-span-7">{main}</div>
-      <aside className={`contents lg:sticky lg:top-28 lg:grid lg:content-start lg:gap-4 lg:self-start ${software ? "lg:col-span-5 lg:col-start-8" : "lg:col-span-4 lg:col-start-9"}`}>
-        {software && <div className="order-first min-w-0 lg:order-none"><SoftwareBuild brief={{ projects: projectType, ...extras }} sent={state === "sent"} /></div>}
-        <div className="grid min-w-0 content-start gap-4">{contactCards}</div>
-      </aside>
+    <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+      <div className="h-[46svh] min-h-[320px] lg:sticky lg:top-24 lg:order-last lg:h-[calc(100svh-7rem)] lg:max-h-[820px] lg:min-h-[460px]">
+        <BriefBuild topic={topic} topicLabel={topicLabel} projects={picked} {...extras} sent={state === "sent"} />
+      </div>
+      <div className="grid min-w-0 content-start gap-7">
+        {main}
+        <div className="grid gap-4 sm:grid-cols-2">{contactCards}</div>
+      </div>
     </div>
   );
 
@@ -118,26 +121,22 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
             {ENQUIRY_TOPICS.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
           </select>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          {software ? (
-            <div className="field content-start">
-              <label htmlFor="project">What do you need? <span className="text-faint">(add as many as you like)</span></label>
-              <input type="hidden" name="project" value={projectType} />
-              <select id="project" className="input" value="" disabled={picked.length === ENQUIRY_PROJECTS.software.length} onChange={(event) => { if (event.target.value) setProjectType([...picked, event.target.value].join(PROJECT_JOIN)); }}>
-                <option value="">{picked.length ? "Add another" : "Choose a project type"}</option>
-                {ENQUIRY_PROJECTS.software.filter((option) => !picked.includes(option)).map((option) => <option key={option}>{option}</option>)}
-              </select>
-              {picked.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
-                  {picked.map((entry) => (
-                    <li key={entry}><button type="button" className="chip" aria-label={`Remove ${entry}`} onClick={() => setProjectType(picked.filter((other) => other !== entry).join(PROJECT_JOIN))}>{entry} <X size={14} className="text-muted" /></button></li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : <div className="field"><label htmlFor="project">What do you need?</label><select id="project" name="project" className="input" value={projectType} onChange={(event) => setProjectType(event.target.value)}><option value="">Choose a project type</option>{ENQUIRY_PROJECTS[topic]?.map((option) => <option key={option}>{option}</option>)}</select></div>}
-          <div className="field content-start"><label htmlFor="stage">Where are you at? <span className="text-faint">(optional)</span></label><select id="stage" name="stage" className="input" defaultValue=""><option value="">Choose your stage</option>{ENQUIRY_STAGES.map((option) => <option key={option}>{option}</option>)}</select></div>
+        <div className="field">
+          <label htmlFor="project">What do you need? <span className="text-faint">(add as many as you like)</span></label>
+          <input type="hidden" name="project" value={projectType} />
+          <select id="project" className="input" value="" disabled={picked.length === options.length} onChange={(event) => { if (event.target.value) setProjectType([...picked, event.target.value].join(PROJECT_JOIN)); }}>
+            <option value="">{picked.length ? "Add another" : "Choose a project type"}</option>
+            {options.filter((option) => !picked.includes(option)).map((option) => <option key={option}>{option}</option>)}
+          </select>
+          {picked.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {picked.map((entry) => (
+                <li key={entry}><button type="button" className="chip" aria-label={`Remove ${entry}`} onClick={() => setProjectType(picked.filter((other) => other !== entry).join(PROJECT_JOIN))}>{entry} <X size={14} className="text-muted" /></button></li>
+              ))}
+            </ul>
+          )}
         </div>
+        <div className="field"><label htmlFor="stage">Where are you at? <span className="text-faint">(optional)</span></label><select id="stage" name="stage" className="input" defaultValue=""><option value="">Choose your stage</option>{ENQUIRY_STAGES.map((option) => <option key={option}>{option}</option>)}</select></div>
         <div className="field"><label htmlFor="goal">Anything else we should know?{projectType && <span className="text-faint"> (optional)</span>}</label><textarea id="goal" name="goal" className="input !min-h-[100px]" defaultValue={initialGoal} maxLength={3000} placeholder="Describe the idea or the problem you want to solve." {...aria("goal")} />{err("goal")}</div>
         <details className="rounded-xl border border-line bg-ground px-4 py-3">
           <summary className="cursor-pointer text-sm font-medium text-ink">Budget, timing and existing tools <span className="font-normal text-muted">(optional)</span></summary>
@@ -179,7 +178,7 @@ export function ContactForm({ contact: contactCards }: { contact: ReactNode }) {
         <button type="submit" className="btn btn-primary" disabled={state === "sending"}>
           {state === "sending" ? "Sending…" : <>Send the enquiry <Arrow /></>}
         </button>
-        <p className="text-[13px] text-faint">Or write to us on WhatsApp, linked on the right.</p>
+        <p className="text-[13px] text-faint">Or write to us on WhatsApp, linked below.</p>
       </div>
     </form>
   );

@@ -635,11 +635,13 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .print-btn__fill, .print-btn__label--on, .print-btn__gantry { transition: none; }
 }
 
-/* Contact, software brief: the live 3D tower (SoftwareBuild.tsx) */
-.bld { width: 100%; max-width: 500px; margin-inline: auto; }
-.bld-stage { aspect-ratio: .94; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.bld-stage:active { cursor: grabbing; }
-.bld-caption { margin-top: 8px; min-height: 48px; text-align: center; font-size: 15px; line-height: 1.6; color: var(--muted); }
-.bld-caption span { color: var(--ink); animation: bld-word .35s both; }
-.bld-caption span + span::before { content: "+"; margin-inline: 8px; color: var(--ember); }
-@keyframes bld-word { from { opacity: 0; } }
+/* Contact: the brief forming out of dots beside the form (BriefBuild.tsx) */
+.brief-build { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.brief-build__dots { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.brief-build__dots:active { cursor: grabbing; }
+.brief-build__dots canvas { display: block; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+.brief-build__labels { position: absolute; inset: 0; pointer-events: none; }
+.brief-build__labels span { position: absolute; left: 0; top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; color: var(--ink); transition: transform 1s cubic-bezier(.22,1,.36,1); animation: brief-label .7s .5s both; }
+.brief-build__labels.is-list { display: grid; align-content: center; justify-items: center; gap: 8px; }
+.brief-build__labels.is-list span { position: static; }
+@keyframes brief-label { from { opacity: 0; } }

@@ -19,7 +19,7 @@ export const ENQUIRY_PROJECTS: Record<string, string[]> = {
   unsure: ["New project", "Improve something existing", "Explore an idea", "Other / not sure"],
 };
 
-/** A software brief can hold several project types; they travel as one string. */
+/** A brief can hold several project types; they travel as one string. */
 export const PROJECT_JOIN = " + ";
 export const projectsOf = (project: string) => (project ? project.split(PROJECT_JOIN) : []);
 
