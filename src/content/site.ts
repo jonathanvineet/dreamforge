@@ -4,7 +4,7 @@ export const SITE = {
   tagline: "Not just developed. Engineered.",
   line: "Custom software, AI, automation, electronics, robotics, CAD and fabrication. From concept to completion.",
   city: "Chennai, Tamil Nadu",
-  email: "dreamforge3dprint@gmail.com",
+  email: "dreamforge.tech0@gmail.com",
   whatsapp: "918122714827",
   // Instagram / LinkedIn / GitHub: add the real URLs here when they are confirmed; the footer shows only those set.
   social: [] as { label: string; href: string }[],
