@@ -30,7 +30,7 @@ function cardPoints(words: string, w: number, h: number, n: number, family: stri
   const g = canvas.getContext("2d", { willReadFrequently: true })!;
   let size = w < 500 ? 50 : 88, lines: string[] = [];
   for (; size > 16; size -= 2) {
-    g.font = `600 ${size}px ${family}`;
+    g.font = `700 ${size}px ${family}`;
     lines = [""];
     for (const word of words.split(/\s+/)) {
       const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${word}` : word;
@@ -42,7 +42,7 @@ function cardPoints(words: string, w: number, h: number, n: number, family: stri
   const data = g.getImageData(0, 0, canvas.width, canvas.height).data, ink: number[] = [];
   for (let i = 0; i < canvas.width * canvas.height; i++) if (data[i * 4 + 3] > 120) ink.push(i);
 
-  const out = new Float32Array(n * 3), edge = Math.round(n * 0.2), r = 22, sw = w - 2 * r, sh = h - 2 * r, arc = (Math.PI / 2) * r, round = 2 * (sw + sh) + 4 * arc;
+  const out = new Float32Array(n * 3), edge = Math.round(n * 0.12), r = 22, sw = w - 2 * r, sh = h - 2 * r, arc = (Math.PI / 2) * r, round = 2 * (sw + sh) + 4 * arc;
   for (let i = 0; i < n; i++) {
     let x: number, y: number;
     if (i < edge || !ink.length) {
@@ -54,7 +54,8 @@ function cardPoints(words: string, w: number, h: number, n: number, family: stri
       [x, y] = side === 0 ? [along, out2] : side === 1 ? [out2, -along] : side === 2 ? [-along, -out2] : [-out2, along];
       x += Math.random() - 0.5; y += Math.random() - 0.5;
     } else {
-      const p = ink[(Math.random() * ink.length) | 0];
+      // spread evenly through the letters, not at random, so they read as solid
+      const p = ink[Math.min(ink.length - 1, (((i - edge + Math.random()) / (n - edge)) * ink.length) | 0)];
       x = (p % canvas.width) + Math.random() - w / 2; y = h / 2 - Math.floor(p / canvas.width) - Math.random();
     }
     out.set([x, y, (Math.random() - 0.5) * 3], i * 3);
@@ -64,7 +65,7 @@ function cardPoints(words: string, w: number, h: number, n: number, family: stri
 
 function createRow(view: HTMLElement, items: HTMLElement[], cards: CustomerCard[], read: (dt: number) => { at: number; gate: number }) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const N = innerWidth < 820 ? 5000 : 10000, dpr = Math.min(2, devicePixelRatio || 1);
+  const N = innerWidth < 820 ? 8000 : 17000, dpr = Math.min(2, devicePixelRatio || 1);
   const family = getComputedStyle(document.body).fontFamily;
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
   renderer.setPixelRatio(dpr);
@@ -101,9 +102,9 @@ function createRow(view: HTMLElement, items: HTMLElement[], cards: CustomerCard[
           float near = smoothstep(80.0, 0.0, length(away));
           p.xy += normalize(away + 0.01) * near * near * 26.0;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = uDpr * (1.2 + aR * 1.0 + air * 0.8);
+          gl_PointSize = uDpr * (1.7 + aR * 0.8 + air * 0.6);
           vHeat = air;
-          vA = smoothstep(0.0, 0.35, m) * (0.62 + 0.38 * sin(uTime * 1.7 + aR * 60.0));
+          vA = smoothstep(0.0, 0.35, m) * (0.88 + 0.12 * sin(uTime * 1.7 + aR * 60.0));
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uInk, uHot; varying float vA, vHeat;

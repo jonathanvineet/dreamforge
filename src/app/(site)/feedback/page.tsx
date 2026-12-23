@@ -17,7 +17,7 @@ const INTRO = (
 
 export default function FeedbackPage() {
   return (
-    <section className="pb-[var(--rhythm)] pt-[calc(var(--rhythm)+40px)] max-lg:pt-28" aria-labelledby="feedback-title">
+    <section className="pb-[var(--rhythm)] pt-28 lg:pt-40" aria-labelledby="feedback-title">
       <div className="wrap">
         <Suspense fallback={<div className="min-h-[900px] max-lg:pt-[340px]">{INTRO}</div>}><FeedbackForm intro={INTRO} /></Suspense>
       </div>

@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 
 /* The feedback page's picture, rebuilt in dots: a man facing the suit in its lit case. The photo only supplies light and
    colour; what is drawn is one dot per sample, with the man, the suit and the wall at different depths. By night bright
-   areas get the larger dots; by day the dark areas do, like print on paper.
+   areas get the larger dots; by day the dark areas do, like print on paper. The photo is wide, so it is recomposed for a
+   tall space: the man is moved in close, looking over his shoulder at the suit.
    The canvas covers the window behind the page and is aimed at this element, so the picture has no frame.
    To use another picture, change SRC and the three outlines (in a 1200 x 632 frame). */
 
@@ -22,6 +23,11 @@ const inside = (o: Outline, x: number, y: number) => {
   return hit;
 };
 
+/** The part of the photo that fills this element, and where the man is moved to (scaled about the bottom edge). */
+const VIEW = { left: 400, right: 1100 }, HALF = (VIEW.right - VIEW.left) / 2, MIDDLE = (VIEW.right + VIEW.left) / 2;
+const MAN = { scale: 0.8, shift: 240 };
+const isMan = (x: number, y: number) => inside(HEAD, x, y) || inside(BODY, x, y);
+
 /** x, y, z, random · night weight, day weight · r, g, b */
 const STRIDE = 9;
 function sample(img: HTMLImageElement, W: number) {
@@ -37,18 +43,21 @@ function sample(img: HTMLImageElement, W: number) {
     return s / n;
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, X = (x / W) * 1200, Y = (y / H) * 632, man = inside(HEAD, X, Y) || inside(BODY, X, Y), suit = !man && inside(SUIT, X, Y);
+    const i = y * W + x, x0 = (x / W) * 1200, y0 = (y / H) * 632, man = isMan(x0, y0), suit = !man && inside(SUIT, x0, y0);
+    const X = man ? x0 * MAN.scale + MAN.shift : x0, Y = man ? 632 - (632 - y0) * MAN.scale : y0;
+    // nothing shows through the man where he stands now; his own dots sit closer together, so fewer are needed
+    if (man ? Math.random() > 0.72 : isMan((X - MAN.shift) / MAN.scale, 632 - (632 - Y) / MAN.scale)) continue;
     // toward the edges the dots thin out, shrink and drift off; the suit keeps its ears
-    const keep = Math.min(1, Math.max(0, Math.min(X / 170, (1200 - X) / 170, suit ? 1 : Y / 70, (632 - Y) / 90))), loose = (1 - keep) ** 2;
+    const keep = Math.min(1, Math.max(0, Math.min((632 - Y) / 90, man ? (X - 250) / 150 : suit ? 1 : Math.min((X - 425) / 70, (1125 - X) / 110, Y / 70)))), loose = (1 - keep) ** 2;
     if (Math.random() > keep * 1.15 + 0.04) continue;
     const sharp = Math.min(1, Math.max(0, lum[i] + (lum[i] - around(x, y)) * 1.5)), fade = 0.25 + 0.75 * keep;
     const night = Math.min(1, Math.pow(sharp * 1.55, 1.12)) * fade, day = Math.pow(1 - Math.min(1, sharp * 1.25), 1.5) * fade;
     if (Math.max(night, day) < 0.03) continue;
-    const z = (man ? 0.13 : suit ? 0.04 : -0.07 - 0.05 * Math.cos((X - 750) / 300)) + (lum[i] - 0.3) * 0.07 + (Math.random() - 0.5) * loose * 0.5;
-    const top = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], 1);
+    const z = (man ? 0.2 : suit ? 0.06 : -0.1 - 0.08 * Math.cos((X - 750) / 300)) + (lum[i] - 0.3) * 0.11 + (Math.random() - 0.5) * loose * 0.5;
+    const top = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], 1), hue = Math.min(1, top / 90); // near black the photo's colour is only noise
     out.push(
-      (X + (Math.random() - 0.5) * (1.3 + loose * 150)) / 600 - 1, (316 - Y - (Math.random() - 0.5) * (1.3 + loose * 110)) / 600, z, Math.random(),
-      night, day, px[i * 4] / top, px[i * 4 + 1] / top, px[i * 4 + 2] / top,
+      (X + (Math.random() - 0.5) * (1.3 + loose * 130) - MIDDLE) / HALF, (316 - Y - (Math.random() - 0.5) * (1.3 + loose * 110)) / HALF, z, Math.random(),
+      night, day, 1 - (1 - px[i * 4] / top) * hue, 1 - (1 - px[i * 4 + 1] / top) * hue, 1 - (1 - px[i * 4 + 2] / top) * hue,
     );
   }
   return new Float32Array(out);
@@ -118,7 +127,7 @@ function run(host: HTMLElement, points: Float32Array, columns: number, want: { r
     light += ((want.rating ? 0.5 + want.rating * 0.12 : 1) - light) * k; warm += ((want.sent ? 1 : 0) - warm) * k * 0.5;
     gl.uniform1f(u.uT, t); gl.uniform1f(u.uMix, mix); gl.uniform1f(u.uYaw, yaw); gl.uniform1f(u.uPitch, pitch); gl.uniform1f(u.uLight, light); gl.uniform1f(u.uWarm, warm);
     gl.uniform1f(u.uFade, Math.min(1, Math.max(0, (Math.min(vh, b.bottom) - Math.max(0, b.top)) / (b.height * 0.5 || 1))));
-    gl.uniform1f(u.uDot, Math.max(1.3 * dpr, ((b.width * dpr) / columns) * 1.12));
+    gl.uniform1f(u.uDot, Math.max(1.3 * dpr, ((b.width * dpr) / (columns * (VIEW.right - VIEW.left) / 1200)) * 1.12));
     gl.uniform2f(u.uM, mx, my); gl.uniform2f(u.uFit, b.width / vw, b.width / vh); gl.uniform2f(u.uAt, (cx / vw) * 2 - 1, 1 - (cy / vh) * 2);
     gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, points.length / STRIDE);
     raf = onScreen ? requestAnimationFrame(frame) : 0;
@@ -150,7 +159,7 @@ export function DotScene({ rating, sent }: { rating: number; sent: boolean }) {
   const host = useRef<HTMLDivElement>(null), want = useRef({ rating, sent });
   want.current.rating = rating; want.current.sent = sent;
   useEffect(() => {
-    const el = host.current, img = new Image(), columns = innerWidth < 820 ? 280 : 460;
+    const el = host.current, img = new Image(), columns = innerWidth < 820 ? 340 : 580;
     let stop: (() => void) | undefined, gone = false;
     img.src = SRC;
     img.decode().then(() => { if (el && !gone) stop = run(el, sample(img, columns), columns, want.current); }).catch(() => {}); // the page works without its picture

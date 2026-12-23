@@ -282,13 +282,14 @@ export function ForgeStory({ chapters, customers }: { chapters: Chapter[]; custo
       let rayT = -1;
 
       /* night: light dots glowing on black. day: graphite dots printed on paper (additive light vanishes on cream) */
+      const glow = { cloud: 0.8, treads: 0.22, stars: 0.4 };
       const applyTheme = () => {
         const day = document.documentElement.dataset.theme === "day";
         const blend = day ? THREE.NormalBlending : THREE.AdditiveBlending;
         uniforms.uInk.value.set(day ? 0x1d1a15 : 0xf2f2f7);
-        uniforms.uGain.value = day ? 0.62 : 0.8;
-        tMat.color.set(day ? 0x1d1a15 : 0xffffff); tMat.opacity = day ? 0.18 : 0.22;
-        dMat.color.set(day ? 0x1d1a15 : 0xffffff); dMat.opacity = day ? 0.28 : 0.4;
+        glow.cloud = day ? 0.62 : 0.8;
+        tMat.color.set(day ? 0x1d1a15 : 0xffffff); glow.treads = day ? 0.18 : 0.22;
+        dMat.color.set(day ? 0x1d1a15 : 0xffffff); glow.stars = day ? 0.28 : 0.4;
         hMat.color.set(day ? 0x1d1a15 : 0xf3f3f1);
         rMat.color.set(day ? 0x1d1a15 : 0xffffff);
         for (const m of [mat, hMat, sMat, rMat]) { m.blending = blend; m.needsUpdate = true; }
@@ -388,6 +389,12 @@ export function ForgeStory({ chapters, customers }: { chapters: Chapter[]; custo
           if (k >= 1) { rayT = -1; rMat.opacity = 0; }
         }
 
+        // behind the customers' cards everything else goes quiet, so their words are what you read
+        const cards = intro < 1 ? 0 : THREE.MathUtils.smoothstep(progress, ROW - 0.5, ROW - 0.05) * (1 - THREE.MathUtils.smoothstep(progress, ROW + 0.1, ROW + 0.5));
+        uniforms.uGain.value = glow.cloud * (1 - cards * 0.94);
+        tMat.opacity = glow.treads * (1 - cards * 0.8);
+        dMat.opacity = glow.stars * (1 - cards * 0.75);
+
         rig.position.copy(lay[1].c);
         rig.rotation.y = lay[1].a;
         inner.rotation.set(tilt, rot, 0);
@@ -471,7 +478,7 @@ export function ForgeStory({ chapters, customers }: { chapters: Chapter[]; custo
         </div>
 
         {/* the descent gauge on the right edge: how far down the forge you are */}
-        <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-3 font-mono text-[10px] text-faint md:right-5 md:flex" aria-hidden="true">
+        <div className={`pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-3 font-mono text-[10px] text-faint transition-opacity duration-500 md:right-5 md:flex ${ch === ROW ? "opacity-0" : ""}`} aria-hidden="true">
           {chapters.map((c, i) => (
             <span key={c.key} className="flex items-center gap-2">
               <span className={`transition-opacity duration-500 ${i === ch ? "opacity-100" : "opacity-0"}`}>{c.key}</span>

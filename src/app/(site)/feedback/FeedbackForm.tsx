@@ -59,10 +59,10 @@ export function FeedbackForm({ intro }: { intro: ReactNode }) {
 
   const layout = (main: ReactNode) => (
     <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-      <div className="grid items-center lg:sticky lg:top-24 lg:order-last lg:col-span-7 lg:h-[calc(100svh-8rem)] lg:max-h-[720px]">
+      <div className="dot-scene-bay lg:sticky lg:top-20 lg:order-last lg:col-span-5 lg:-mt-14 lg:h-[calc(100svh-6rem)] lg:self-start">
         <DotScene rating={rating} sent={state === "sent"} />
       </div>
-      <div className="relative z-[1] grid content-start gap-10 lg:col-span-5">{intro}{main}</div>
+      <div className="relative z-[1] grid content-start gap-10 lg:col-span-7">{intro}{main}</div>
     </div>
   );
 
