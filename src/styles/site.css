@@ -347,6 +347,53 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
     .cad-category__visual { animation: none; }
   }
 
+  /* the digital fabrication catalogue */
+  .fabrication-catalogue__tools { display: grid; gap: 16px; border-block: 1px solid var(--line); padding-block: 22px; }
+  .fabrication-category { display: grid; gap: 32px; border-top: 1px solid var(--line); padding-block: clamp(52px, 7vw, 96px); }
+  .fabrication-category__feature { display: grid; align-items: center; gap: clamp(28px, 5vw, 64px); }
+  .fabrication-category__copy { display: grid; align-content: start; justify-items: start; gap: 20px; }
+  .fabrication-category__number { color: var(--ember); font-size: 13px; letter-spacing: 0.08em; }
+  .fabrication-category__cta { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
+  .fabrication-category__cta svg { color: var(--ember); transition: transform .25s cubic-bezier(.22,1,.36,1); }
+  .fabrication-category__cta:hover svg { transform: translateX(4px); }
+  .fabrication-category__visual { min-width: 0; }
+  .fabrication-preview { display: grid; width: 100%; min-width: 0; min-height: 340px; grid-template-rows: minmax(280px, 1fr) auto; aspect-ratio: 16 / 10; transition: transform .3s cubic-bezier(.22,1,.36,1), border-color .25s; }
+  .fabrication-preview:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .fabrication-preview__figure { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; margin: 0; background: var(--ground); }
+  .fabrication-preview__image { display: block; width: 100%; height: 100%; min-height: 180px; max-height: 310px; object-fit: cover; object-position: center; }
+  .fabrication-preview__image--contain { object-fit: contain; }
+  .fabrication-preview__figure figcaption { padding: 8px 12px; color: var(--muted); font-size: 10px; }
+  .fabrication-preview__figure figcaption a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  .fabrication-preview__details { border-top: 1px solid var(--line); }
+  .fabrication-preview__details > summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding-inline: 16px; color: var(--muted); cursor: pointer; font-size: 12px; list-style: none; }
+  .fabrication-preview__details > summary::-webkit-details-marker, .fabrication-capability__summary::-webkit-details-marker { display: none; }
+  .fabrication-preview__details > p { padding: 0 16px 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .fabrication-preview__toggle, .fabrication-capability__toggle { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .2s, color .2s, border-color .2s; }
+  .fabrication-preview__details[open] .fabrication-preview__toggle, .fabrication-capability__details[open] .fabrication-capability__toggle { transform: rotate(45deg); color: var(--ember); border-color: var(--ember); }
+  .fabrication-visual__header { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--faint); font-size: 9px; letter-spacing: 0.06em; }
+  .fabrication-visual__tag { border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 8px; color: var(--muted); font-size: 8px; white-space: nowrap; }
+  .fabrication-capabilities { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: clamp(24px, 5vw, 64px); }
+  .fabrication-capability { display: grid; min-width: 0; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-block: 12px; }
+  .fabrication-capability__index { padding-top: 8px; color: var(--faint); font-size: 11px; }
+  .fabrication-capability__details { min-width: 0; }
+  .fabrication-capability__summary { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); cursor: pointer; list-style: none; }
+  .fabrication-capability__summary [role="heading"] { font-size: clamp(18px, 1.5vw, 21px); }
+  .fabrication-capability__details > p { padding: 8px 40px 8px 0; }
+  @media (min-width: 640px) {
+    .fabrication-capabilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .fabrication-category__feature { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+    .fabrication-category--reverse .fabrication-category__copy { order: 2; }
+    .fabrication-category--reverse .fabrication-category__visual { order: 1; }
+  }
+  @supports (animation-timeline: view()) {
+    .fabrication-category__visual { animation: catalogue-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fabrication-category__visual { animation: none; }
+  }
+
   /* the robotics and autonomous systems catalogue */
   .robotics-catalogue__tools { display: grid; gap: 16px; border-block: 1px solid var(--line); padding-block: 22px; }
   .robotics-category { display: grid; gap: 32px; border-top: 1px solid var(--line); padding-block: clamp(52px, 7vw, 96px); }

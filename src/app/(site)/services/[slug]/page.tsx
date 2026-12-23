@@ -12,6 +12,7 @@ import { RoboticsCatalogue } from "@/components/site/RoboticsCatalogue";
 import { EmbeddedCatalogue } from "@/components/site/EmbeddedCatalogue";
 import { SoftwareCatalogue } from "@/components/site/SoftwareCatalogue";
 import { CadCatalogue } from "@/components/site/CadCatalogue";
+import { FabricationCatalogue } from "@/components/site/FabricationCatalogue";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -113,7 +114,9 @@ export default async function ServicePage({ params }: Props) {
         </dl>
       </div>
 
-      {isSoftware ? (
+      {isFab ? (
+        <FabricationCatalogue tools={s.tools} />
+      ) : isSoftware ? (
         <SoftwareCatalogue tools={s.tools} />
       ) : isAutomation ? (
         <AutomationCatalogue tools={s.tools} />
