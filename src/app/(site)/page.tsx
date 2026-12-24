@@ -6,7 +6,7 @@ import { ForgeStory } from "@/components/landing/ForgeStory";
 import { FeedbackCard } from "@/components/site/FeedbackCard";
 
 // newly approved feedback shows up within five minutes
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: { absolute: "DreamForge — Software, electronics and fabrication, engineered in Chennai" },

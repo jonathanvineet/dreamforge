@@ -30,7 +30,7 @@ const DOTS: Record<string, [ShapeKey, ShapeKey, ShapeKey, ShapeKey]> = {
 
 export const dynamicParams = false;
 // newly approved feedback shows up within five minutes
-export const revalidate = 300;
+export const revalidate = 60;
 export function generateStaticParams() {
   return SERVICES.map((s) => ({ slug: s.slug }));
 }
