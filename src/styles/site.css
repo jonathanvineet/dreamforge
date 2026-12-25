@@ -135,6 +135,9 @@ html[data-theme="day"] .forge-copy h1, html[data-theme="day"] .forge-copy h2 { t
   .software-project__logo > img { width: auto; height: auto; max-width: 76%; max-height: 160px; object-fit: contain; }
   .software-project__deliverables { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); }
   .software-project__deliverables li { border-bottom: 1px solid var(--line); padding-block: 10px; color: var(--muted); font-size: 13px; }
+  .software-example-visual { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0b0b0b; }
+  .software-example-visual__img { object-fit: contain; padding: 8px 8px 30px; }
+  .software-example-visual__label { position: absolute; right: 0; bottom: 0; left: 0; overflow: hidden; background: #0b0b0b; padding: 7px 12px; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
   .software-category__feature { display: grid; align-items: center; gap: clamp(28px, 5vw, 64px); }
   .software-category__copy { display: grid; align-content: start; justify-items: start; gap: 20px; }
   .software-category__number { color: var(--ember); font-size: 13px; letter-spacing: 0.08em; }

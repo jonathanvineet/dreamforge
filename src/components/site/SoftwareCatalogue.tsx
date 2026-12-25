@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Arrow, SectionHead } from "@/components/site/ui";
-import { SoftwareUI } from "@/components/site/visuals";
 
 const CATEGORIES = [
   {
@@ -9,7 +8,7 @@ const CATEGORIES = [
     title: "Business Software",
     description:
       "Keep stock, orders, customers, billing and employee information organised, with software shaped around how your team works.",
-    visual: "enterprise",
+    visual: "erp",
     capabilities: [
       { title: "ERP Systems", description: "Integrated order management, inventory and stock control, purchasing, procurement, and production management." },
       { title: "CRM & Lead Management", description: "Customer relationship management, lead tracking, sales pipelines, and customer interaction management." },
@@ -24,7 +23,7 @@ const CATEGORIES = [
     title: "Websites & Digital Platforms",
     description:
       "Professional digital experiences and scalable web platforms that establish business presence, improve customer engagement, and support digital operations.",
-    visual: "websites",
+    visual: "ecommerce",
     capabilities: [
       { title: "Corporate Websites", description: "Professional company websites, business websites, and landing pages." },
       { title: "E-commerce & Online Catalogues", description: "Product catalogues, online stores, product management, and shopping experiences." },
@@ -39,7 +38,7 @@ const CATEGORIES = [
     title: "Backend Engineering & Data Solutions",
     description:
       "Reliable backend infrastructure and intelligent data architecture that power modern applications, streamline integrations, and support business growth.",
-    visual: "backend",
+    visual: "saas",
     capabilities: [
       { title: "API Development", description: "REST API development, webhook integrations, and system-to-system communication." },
       { title: "Security & Access Control", description: "Role-based access control, permissions management, authentication, and audit trails." },
@@ -54,7 +53,7 @@ const CATEGORIES = [
     title: "Deployment, Infrastructure & Ongoing Support",
     description:
       "From initial deployment to continuous improvement, we provide the infrastructure, monitoring, and technical support required to keep business software reliable.",
-    visual: "deployment",
+    visual: "environment",
     capabilities: [
       { title: "Infrastructure Deployment", description: "Cloud hosting, on-premise infrastructure, and application deployment." },
       { title: "Environment Management", description: "Staging environments, production environments, and release management." },
@@ -103,71 +102,47 @@ const PREVIOUS_PROJECTS = [
   },
 ] as const;
 
-function WebsitePreview() {
-  return (
-    <div className="solution-website" role="img" aria-label="An anonymised representative business website and product catalogue interface">
-      <div className="solution-browser-bar">
-        <span className="solution-browser-dots" aria-hidden="true"><i /><i /><i /></span>
-        <span className="mono">REPRESENTATIVE WEBSITE / ANONYMISED</span>
-      </div>
-      <div className="solution-website__body">
-        <div className="solution-website__nav">
-          <span className="mono">BUSINESS PLATFORM</span>
-          <span className="solution-website__links"><span>About</span><span>Services</span><span>Catalogue</span></span>
-        </div>
-        <div className="solution-website__hero">
-          <div className="grid gap-4">
-            <p className="mono text-[10px] uppercase tracking-[0.08em] text-faint">Digital presence / product showcase</p>
-            <p className="h3 max-w-[18ch]">A clear place for products and services.</p>
-            <span className="solution-website__button">Explore the catalogue <Arrow /></span>
-          </div>
-          <div className="solution-website__tiles" aria-hidden="true"><span /><span /><span /></div>
-        </div>
-        <div className="solution-website__footer mono">PRODUCT CATEGORIES <span>01 / 02 / 03</span></div>
-      </div>
-    </div>
-  );
-}
+const SOFTWARE_EXAMPLES = [
+  {
+    title: "SaaS Platform",
+    image: "/SAAS.png",
+    alt: "Dark SaaS platform showcase with cloud infrastructure and analytics screens",
+  },
+  {
+    title: "Solar Energy Monitoring",
+    image: "/Enviroment.png",
+    alt: "Solar energy dashboard showing system output, energy balance and battery storage",
+  },
+  {
+    title: "E-commerce",
+    image: "/ECommerece.png",
+    alt: "Online shop example showing a product catalogue and headphone product detail page",
+  },
+  {
+    title: "ERP Business Operations",
+    image: "/ERP.png",
+    alt: "ERP operations dashboard showing inventory, procurement, orders and warehouse information",
+  },
+] as const;
 
-function BackendPreview() {
+function SoftwareScreenshot({ example }: { example: (typeof SOFTWARE_EXAMPLES)[number] }) {
   return (
-    <div className="solution-architecture" role="img" aria-label="Representative system architecture linking applications, REST APIs, a database, and reporting">
-      <div className="solution-architecture__node"><span className="mono">01 / CLIENT</span><strong>Applications</strong><small>Web · portal · SaaS</small></div>
-      <Arrow className="solution-architecture__arrow" />
-      <div className="solution-architecture__node solution-architecture__node--api"><span className="mono">02 / SERVICE</span><strong>REST APIs</strong><small>Access · integrations</small></div>
-      <Arrow className="solution-architecture__arrow" />
-      <div className="solution-architecture__stack">
-        <div className="solution-architecture__node"><span className="mono">03 / DATA</span><strong>Database</strong><small>Model · migration</small></div>
-        <div className="solution-architecture__node"><span className="mono">04 / INSIGHT</span><strong>Reports</strong><small>Analytics · pipelines</small></div>
-      </div>
-    </div>
-  );
-}
-
-function DeploymentPreview() {
-  return (
-    <div className="solution-deployment" role="img" aria-label="Representative release workflow from staging through CI/CD to production, monitoring, and backup">
-      <div className="solution-deployment__stages">
-        <div className="solution-deployment__stage"><span className="mono">01</span><strong>Staging</strong><small>Test and review</small></div>
-        <Arrow className="solution-deployment__arrow" />
-        <div className="solution-deployment__stage solution-deployment__stage--release"><span className="mono">02</span><strong>CI/CD release</strong><small>Build and deploy</small></div>
-        <Arrow className="solution-deployment__arrow" />
-        <div className="solution-deployment__stage"><span className="mono">03</span><strong>Production</strong><small>Monitor and support</small></div>
-      </div>
-      <div className="solution-deployment__care">
-        <span>Logging & error tracking</span>
-        <span>Backup & restore</span>
-        <span>Maintenance & handover</span>
-      </div>
+    <div className="software-example-visual">
+      <Image src={example.image} alt={example.alt} fill sizes="(min-width: 1024px) 48vw, 100vw" className="software-example-visual__img" />
+      <span className="software-example-visual__label">{example.title}</span>
     </div>
   );
 }
 
 function CategoryVisual({ visual }: { visual: (typeof CATEGORIES)[number]["visual"] }) {
-  if (visual === "enterprise") return <SoftwareUI />;
-  if (visual === "websites") return <WebsitePreview />;
-  if (visual === "backend") return <BackendPreview />;
-  return <DeploymentPreview />;
+  const example = visual === "erp"
+    ? SOFTWARE_EXAMPLES[3]
+    : visual === "saas"
+      ? SOFTWARE_EXAMPLES[0]
+      : visual === "ecommerce"
+        ? SOFTWARE_EXAMPLES[2]
+        : SOFTWARE_EXAMPLES[1];
+  return <SoftwareScreenshot example={example} />;
 }
 
 export function SoftwareCatalogue({ tools }: { tools: readonly string[] }) {
@@ -266,6 +241,7 @@ export function SoftwareCatalogue({ tools }: { tools: readonly string[] }) {
           </ol>
         </div>
       </section>
+
     </>
   );
 }
