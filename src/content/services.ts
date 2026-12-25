@@ -38,11 +38,11 @@ export const SERVICES: Service[] = [
   {
     slug: "software",
     index: "01",
-    name: "Software",
+    name: "Business Software",
     title: "Business software, built around how you work.",
     promise:
-      "ERP and CRM modules, billing, quoting, inventory, portals and the internal tools between them. We replace the spreadsheet, connect the systems you keep and hand over the source.",
-    short: "ERP, CRM, billing, portals, web apps and the APIs between them.",
+      "Keep stock, customer details, bookings, billing and day-to-day work organised in tools shaped around the way your business runs. We can also build websites, online stores and customer portals.",
+    short: "Track stock, manage customers, send bills and bring business information together.",
     visual: { kind: "software" },
     thumb: null,
     facts: [
@@ -140,11 +140,11 @@ export const SERVICES: Service[] = [
   {
     slug: "ai-automation",
     index: "02",
-    name: "AI and automation",
-    title: "AI assistants and automations that take work off your desk.",
+    name: "AI & Smart Automation",
+    title: "Let smart assistants and simple automations handle repeat work.",
     promise:
-      "Assistants that answer from your documents, workflows that move leads, invoices and orders between systems, and vision models that read what a camera sees. Each one tested on your data before it goes live.",
-    short: "Assistants, document AI, n8n workflows and computer vision.",
+      "Get help answering customer questions, sorting enquiries, preparing quotations and sending order updates. We test each assistant or automated task with your information before it goes live.",
+    short: "Handle enquiries, prepare quotations, send updates and reduce repetitive office work.",
     visual: { kind: "automation" },
     thumb: null,
     facts: [
@@ -231,11 +231,11 @@ export const SERVICES: Service[] = [
   {
     slug: "electronics-iot",
     index: "03",
-    name: "Electronics and IoT",
-    title: "Electronics, firmware and connected devices.",
+    name: "Electronics & Smart Devices",
+    title: "Useful smart devices for your home, farm or workplace.",
     promise:
-      "Circuit prototypes, PCBs, firmware and the dashboard that reads them. Sensors for tanks, farms, machines and homes, with alerts that reach your phone.",
-    short: "PCB design, firmware, sensors, IoT dashboards and smart home.",
+      "Monitor water tanks, temperature, plants and machines, or control lights and appliances. We can build the device and give you a dashboard or phone alert to check what is happening.",
+    short: "Control lights, water plants and check tanks, temperatures or machines remotely.",
     visual: { kind: "photo", ...img("f4071999", false), alt: "Soldering a surface-mount part onto a circuit board", pos: "50% 50%", standIn: true },
     thumb: "/assets/img/photo-f4071999-500.jpg",
     facts: [
@@ -314,11 +314,11 @@ export const SERVICES: Service[] = [
   {
     slug: "robotics-drones",
     index: "04",
-    name: "Robotics and drones",
-    title: "Robots and drones, simulated first, then built.",
+    name: "Robotics & Drones",
+    title: "Robots and drones that sense, move and respond.",
     promise:
-      "ROS 2 software, Gazebo simulation, mobile robots, arms and drone prototypes. We test the behaviour in simulation before it moves a real motor.",
-    short: "ROS 2, Gazebo, mobile robots, arms and drone prototypes.",
+      "Explore drones that map an area, robots that avoid obstacles, and camera systems that recognise objects. We build research and industry prototypes and test behaviour in simulation before hardware trials.",
+    short: "Explore mapping drones, obstacle-aware robots and custom research prototypes.",
     visual: { kind: "photo", ...img("f69306462"), alt: "A quadcopter drone in flight", pos: "50% 45%", standIn: true },
     thumb: "/assets/img/photo-f69306462-500.jpg",
     facts: [
@@ -396,11 +396,11 @@ export const SERVICES: Service[] = [
   {
     slug: "cad-product-design",
     index: "05",
-    name: "CAD and product design",
-    title: "CAD and product design, right before it is built.",
+    name: "Product Design & 3D Modelling",
+    title: "Turn a sketch, photo or idea into a buildable design.",
     promise:
-      "Parts, assemblies, enclosures and drawings modelled to fit. We design for the process that will make it, print a fit-check, and change the model before anything expensive happens.",
-    short: "Mechanical CAD, enclosures, drawings, renders and print prep.",
+      "Get custom product shapes, replacement parts, brackets and enclosures modelled from your idea. We can make a visual render, check how parts fit and prepare files for printing or manufacturing.",
+    short: "Create product models, mechanical parts, enclosures and designs ready to make.",
     visual: { kind: "photo", ...img("f184784583"), alt: "Desktop 3D printers on a workbench beside a printed part", pos: "40% 50%", standIn: true },
     thumb: "/assets/img/photo-f184784583-500.jpg",
     facts: [
@@ -478,11 +478,11 @@ export const SERVICES: Service[] = [
   {
     slug: "fabrication",
     index: "06",
-    name: "3D printing and fabrication",
-    title: "3D printing and laser cutting, from one part to a batch.",
+    name: "3D Printing & Manufacturing",
+    title: "Made-to-order parts, prototypes and personalised products.",
     promise:
-      "Prototypes, functional parts, enclosures, gifts and merchandise, printed and finished in our Chennai workshop. Upload a model for a price, or send an idea and we will design it.",
-    short: "Prototypes, functional parts, gifts, bulk runs and laser cutting.",
+      "Order a custom replacement part, engineering prototype, product enclosure or personalised gift. We also make corporate items and laser-cut acrylic or wooden pieces, from a single part to a batch.",
+    short: "Get custom parts, prototypes, enclosures, gifts and laser-cut products made.",
     visual: { kind: "photo", src: "/assets/img/own-lion.jpg", srcSet: "/assets/img/own-lion-700.jpg 700w, /assets/img/own-lion.jpg 881w", alt: "A faceted low-poly lion printed in the DreamForge workshop", pos: "50% 60%", standIn: false },
     thumb: "/assets/img/own-lion-700.jpg",
     facts: [
@@ -571,5 +571,17 @@ export const SERVICES: Service[] = [
       "Custom 3D printing, prototypes, functional parts, gifts, bulk merchandise and laser cutting in Chennai. Upload an STL for an instant estimate.",
   },
 ];
+
+/** Plain-language starting points for visitors who know the problem they need to solve. */
+export const BUILD_MATCHES = [
+  { need: "I want to manage my inventory.", solution: "Inventory management software", service: "software" },
+  { need: "I want WhatsApp to handle customer enquiries.", solution: "WhatsApp customer assistant", service: "ai-automation" },
+  { need: "I want to monitor my machines remotely.", solution: "Connected monitoring and alerts", service: "electronics-iot" },
+  { need: "I want to automate my home.", solution: "Smart home controls", service: "electronics-iot" },
+  { need: "I want to build an autonomous drone.", solution: "Robotics and drone development", service: "robotics-drones" },
+  { need: "I have an idea for a product.", solution: "Product design and prototyping", service: "cad-product-design" },
+  { need: "I need a custom-made component.", solution: "3D printing and manufacturing", service: "fabrication" },
+  { need: "I want to automate repetitive office work.", solution: "AI-powered business automation", service: "ai-automation" },
+] as const;
 
 export const serviceBySlug = (slug: string) => SERVICES.find((s) => s.slug === slug);

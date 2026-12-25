@@ -31,19 +31,19 @@ const CHAPTERS = [
     key: "hardware",
     title: "Circuits that report back.",
     body: "Circuit boards, firmware and sensors that watch and alert. Robots and drones, simulated on screen before they are built.",
-    links: [{ href: "/services/electronics-iot", label: "Electronics and IoT" }, { href: "/services/robotics-drones", label: "Robotics and drones" }],
+    links: [{ href: "/services/electronics-iot", label: "Electronics & Smart Devices" }, { href: "/services/robotics-drones", label: "Robotics & Drones" }],
   },
   {
     key: "software",
     title: "Software your business runs on.",
     body: "Billing, stock, dashboards and customer apps, plus the AI automation that does the repetitive office work between them.",
-    links: [{ href: "/services/software", label: "Custom software" }, { href: "/services/ai-automation", label: "AI and automation" }],
+    links: [{ href: "/services/software", label: "Business Software" }, { href: "/services/ai-automation", label: "AI & Smart Automation" }],
   },
   {
     key: "fabrication",
     title: "Printed layer by layer.",
     body: "CAD to the millimetre, then 3D printing and laser cutting in our own workshop, one piece or a few hundred.",
-    links: [{ href: "/services/cad-product-design", label: "CAD and design" }, { href: "/shop", label: "Shop the prints" }],
+    links: [{ href: "/services/cad-product-design", label: "Product Design & 3D Modelling" }, { href: "/shop", label: "Shop the prints" }],
   },
   { key: "customers", title: "Who we’ve built for.", body: "", links: [] }, // its cards come from content/customers
   {

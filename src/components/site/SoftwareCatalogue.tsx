@@ -6,9 +6,9 @@ import { SoftwareUI } from "@/components/site/visuals";
 const CATEGORIES = [
   {
     index: "01",
-    title: "Enterprise Software & Business Management Systems",
+    title: "Business Software",
     description:
-      "Custom-built enterprise software designed to digitise business operations, centralise information, and improve efficiency across departments.",
+      "Keep stock, orders, customers, billing and employee information organised, with software shaped around how your team works.",
     visual: "enterprise",
     capabilities: [
       { title: "ERP Systems", description: "Integrated order management, inventory and stock control, purchasing, procurement, and production management." },

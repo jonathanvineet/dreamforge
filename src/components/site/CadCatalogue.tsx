@@ -153,10 +153,10 @@ function CategoryVisual({ visual }: { visual: (typeof CATEGORIES)[number]["visua
 
 export function CadCatalogue({ tools }: { tools: readonly string[] }) {
   return (
-    <section className="section cad-catalogue" aria-label="CAD and product design solutions">
+    <section className="section cad-catalogue" aria-label="Product Design and 3D Modelling solutions">
       <div className="wrap grid gap-12">
         <SectionHead
-          eyebrow="CAD & Product Design"
+          eyebrow="Product Design & 3D Modelling"
           title="Design It Right Before It Is Built."
           lead="Parts, assemblies, enclosures and drawings modelled to fit. We design for the process that will make them, then print a fit-check and refine the model."
           className="[&>h2]:max-w-[25ch]"
