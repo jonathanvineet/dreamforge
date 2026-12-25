@@ -1,7 +1,7 @@
 -- Run once in the Supabase project shared by DreamForge and PrintDesk Pro. Safe to run again.
 -- Customer feedback from the website's /feedback page.
 --
--- To show an entry on the website: open this table in the Supabase dashboard and set published to true.
+-- To show an entry on the website: publish it on PrintDesk Pro's Feedback page (it sets published to true).
 -- That is only possible for entries whose author allowed it (may_publish).
 begin;
 
@@ -19,7 +19,7 @@ create table if not exists public.website_feedback (
   constraint website_feedback_needs_consent check (not published or may_publish)
 );
 
--- No policies on purpose: only the website's server (service role) and the dashboard can read or write.
+-- No policies on purpose: only the website's server and PrintDesk's gateway (service role) can read or write.
 alter table public.website_feedback enable row level security;
 
 create index if not exists website_feedback_published_idx
